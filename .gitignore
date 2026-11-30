@@ -1,0 +1,48 @@
+# Virtual environments and local secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Node.js and frontend build output
+node_modules/
+frontend/dist/
+frontend/build/
+dist/
+build/
+
+# Local LLM caches
+.cache/
+.huggingface/
+.ollama/
+*.gguf
+
+# Generated FAISS indexes
+*.faiss
+*.index
+faiss_index/
+
+# Local storage and temporary database files
+storage/
+uploads/
+tmp/
+*.sqlite
+*.sqlite3
+
+# IDE and OS temporary files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
