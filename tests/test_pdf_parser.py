@@ -120,3 +120,43 @@ def test_parse_password_protected_pdf_returns_failed_status(tmp_path: Path) -> N
 
     assert result.parsed_document.processing_status == "failed"
     assert any("password" in w.lower() for w in result.parsed_document.warnings)
+
+
+def test_parse_scanned_pdf_uses_tesseract_when_ocr_available(tmp_path: Path) -> None:
+    """Verify OCR extracts text from an image-only PDF when Tesseract is installed."""
+    from PIL import Image, ImageDraw
+
+    from core.config import get_settings
+
+    settings = get_settings()
+    if not settings.ocr_available:
+        import pytest
+
+        pytest.skip("Tesseract OCR binary not installed on host")
+
+    img = Image.new("RGB", (900, 200), color="white")
+    draw = ImageDraw.Draw(img)
+    draw.text((40, 60), "TENDER CLAUSE 42: M30 CONCRETE INCLUDED", fill="black")
+    img_path = tmp_path / "scan_page.png"
+    img.save(img_path)
+
+    pdf_path = tmp_path / "image_only.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=900, height=200)
+    page.insert_image(fitz.Rect(0, 0, 900, 200), filename=str(img_path))
+    doc.save(pdf_path)
+    doc.close()
+
+    result = parse_pdf(
+        file_path=pdf_path,
+        document_id="doc_ocr_live",
+        filename="image_only.pdf",
+        content_hash="hash_ocr_live",
+        ocr_available=settings.ocr_available,
+        tesseract_cmd=settings.tesseract_cmd,
+    )
+
+    assert result.parsed_document.processing_status == "completed"
+    assert any("ocr applied" in w.lower() for w in result.parsed_document.warnings)
+    combined = "\n".join(seg.text for seg in result.parsed_document.text_segments).upper()
+    assert "CONCRETE" in combined or "TENDER" in combined
