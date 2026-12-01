@@ -1,0 +1,38 @@
+"""Shared FastAPI dependencies for IntelliBid V2 routers."""
+
+from __future__ import annotations
+
+from collections.abc import Generator
+
+from fastapi import Request
+from sqlalchemy.orm import Session
+
+from backend.database import create_db_engine, create_session_factory
+from core.config import Settings, get_settings
+
+
+def get_app_settings(request: Request) -> Settings:
+    """Return Settings attached to app.state or fallback to cached global settings."""
+    settings = getattr(request.app.state, "settings", None)
+    return settings if isinstance(settings, Settings) else get_settings()
+
+
+def get_session(request: Request) -> Generator[Session, None, None]:
+    """Yield a SQLAlchemy Session, reusing app.state.session_factory when configured."""
+    session_factory = getattr(request.app.state, "session_factory", None)
+    if session_factory is not None:
+        session = session_factory()
+        try:
+            yield session
+        finally:
+            session.close()
+        return
+
+    engine = create_db_engine(get_app_settings(request).database_url)
+    local_factory = create_session_factory(engine)
+    session = local_factory()
+    try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()

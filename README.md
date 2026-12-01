@@ -2,7 +2,7 @@
 
 **Automated Construction Bid Leveling & Scope-Gap Detection System (B.Tech CSE Capstone Project)**
 
-> **Current Status:** Milestone **M0 (Environment Setup)** — repository structure, configuration, Docker PostgreSQL setup, and environment checks only. No PDF parsing, extraction, semantic matching, scope-gap detection, API endpoints, or frontend UI logic has been implemented yet.
+> **Current Status:** Milestone **M1 (In Progress — P02-A Frozen Data Contracts)** — M0 environment setup and the frozen Pydantic v2 data contracts (`core/contracts.py`) are implemented. SQLAlchemy database models, centralized configuration, PDF parsing, extraction, semantic matching, scope-gap detection, API endpoints, and frontend UI logic are not implemented yet.
 
 ---
 
@@ -22,15 +22,16 @@ IntelliBid is a planned NLP-based system that will ingest 2–3 subcontractor bi
 
 ## 4. Implementation Status: Implemented vs. Planned
 
-### Implemented (Milestone M0)
+### Implemented (M0 & M1 Partial: P02-A)
 - Repository skeleton (`backend/`, `core/`, `frontend/`, `data/`, `eval/`, `prompts/`, `tests/`)
 - Environment configuration (`pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore`)
 - PostgreSQL 16 Docker Compose configuration (`docker-compose.yml`)
 - Binding development rules and status taxonomy (`AGENTS.md`)
 - Environment verification test suite (`tests/test_environment.py`)
+- Frozen Pydantic v2 data contracts (`core/contracts.py`: `Page`, `Chunk`, `BidItem`, `Requirement`, `Status`, `Finding`) and contract tests (`tests/test_contracts.py`)
 
-### Planned (Milestones M1–M10 — Not Yet Implemented)
-- **M1:** Frozen data contracts (Pydantic v2 schemas) and database schema (SQLAlchemy + PostgreSQL)
+### Planned (Remaining M1 & Milestones M2–M10 — Not Yet Implemented)
+- **M1 (remaining):** Database schema (SQLAlchemy + PostgreSQL) and centralized configuration (`config.py`)
 - **M2:** PDF parsing and OCR pipeline (`PyMuPDF` + `pytesseract`)
 - **M3:** Structured bid and master scope extraction
 - **M4:** Semantic matching (`sentence-transformers` `all-MiniLM-L6-v2` + `FAISS IndexFlatIP`)
@@ -58,6 +59,7 @@ IntelliBid is a planned NLP-based system that will ingest 2–3 subcontractor bi
 Intellibid/
 ├── backend/                # FastAPI application package (placeholder)
 ├── core/                   # Core NLP & domain logic (must not import backend/)
+│   ├── contracts.py        # Frozen Pydantic v2 data contracts (P02-A)
 │   ├── parsing/            # PDF & OCR parsing (planned M2)
 │   ├── extraction/         # Structured extraction (planned M3)
 │   ├── matching/           # Semantic matching (planned M4)
@@ -70,11 +72,12 @@ Intellibid/
 ├── eval/                   # Evaluation scripts & metrics (planned M9)
 ├── prompts/                # Versioned LLM prompt templates (planned M6)
 ├── tests/
+│   ├── test_contracts.py   # Pydantic data contract tests
 │   └── test_environment.py # M0 environment verification tests
 ├── .env.example            # Template environment variables for local PostgreSQL
 ├── .gitignore
 ├── pyproject.toml          # Project metadata, pytest, and Ruff configuration
-├── requirements.txt        # Pinned M0 Python dependencies (pytest, ruff)
+├── requirements.txt        # Pinned Python dependencies (pydantic, pytest, ruff)
 ├── docker-compose.yml      # Local PostgreSQL 16 service
 ├── AGENTS.md               # Binding rules and status definitions
 └── README.md

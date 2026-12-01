@@ -73,3 +73,16 @@ def test_required_config_files_exist() -> None:
     ]
     missing = [rel for rel in required_files if not (REPO_ROOT / rel).is_file()]
     assert not missing, f"Missing required configuration files: {missing}"
+
+
+def test_core_never_imports_backend() -> None:
+    """Enforce binding package boundary: core/ must never import from backend/."""
+    core_dir = REPO_ROOT / "core"
+    offenders: list[str] = []
+    for py_file in core_dir.rglob("*.py"):
+        text = py_file.read_text(encoding="utf-8")
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            stripped = line.strip()
+            if stripped.startswith("from backend") or stripped.startswith("import backend"):
+                offenders.append(f"{py_file.relative_to(REPO_ROOT)}:{line_no}")
+    assert not offenders, f"Forbidden core -> backend imports found: {offenders}"
