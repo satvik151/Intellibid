@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --ib-sidebar: #14233D;
+  --ib-navy: #172554;
+  --ib-action: #2563EB;
+  --ib-workspace: #F5F7FB;
+  --ib-card: #FFFFFF;
+  --ib-text: #0F172A;
+  --ib-muted: #64748B;
+  --ib-border: #E2E8F0;
+  --ib-success: #15803D;
+  --ib-warning: #B45309;
+  --ib-error: #B91C1C;
+  --ib-uncertainty: #7C3AED;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--ib-workspace);
+  color: var(--ib-text);
+  margin: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--ib-action);
+  outline-offset: 2px;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  main,
+  .print-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  table {
+    page-break-inside: auto;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  h1, h2, h3 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+}
