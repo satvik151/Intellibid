@@ -219,6 +219,9 @@ def extract_boq_items_from_documents(
     items: list[BOQItem] = []
     warnings: list[str] = []
     counter = 0
+    has_spreadsheet_boq = any(
+        s.kind == "spreadsheet_row" for d in parsed_docs for s in d.text_segments
+    )
 
     for doc in parsed_docs:
         section_by_sheet: dict[str, str] = {}
@@ -228,6 +231,8 @@ def extract_boq_items_from_documents(
 
         for seg in doc.text_segments:
             if seg.kind not in {"spreadsheet_row", "table_row"}:
+                continue
+            if has_spreadsheet_boq and seg.kind == "table_row":
                 continue
 
             row_band = seg.metadata.get("row_band") if isinstance(seg.metadata, dict) else None

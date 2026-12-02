@@ -1,0 +1,10 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "dataset": "live_mini",
+  "tender_pages": 6,
+  "boq_items": 12,
+  "contractors": [
+    "M1_primebuild",
+    "M2_valuecraft"
+  ]
+}

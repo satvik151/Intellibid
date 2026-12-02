@@ -1,0 +1,26 @@
+contractor_id,contractor_name,compliance_tier,quoted_amount_inr,gst_inclusive,proposed_duration_months,has_arithmetic_error,missing_doc
+SCALE-01,Scale Builder 01 Infra (Synthetic),Compliant,1344000000.00,True,23,False,
+SCALE-02,Scale Builder 02 Infra (Synthetic),Partial,1320000000.00,True,24,False,
+SCALE-03,Scale Builder 03 Infra (Synthetic),Excluded,1296000000.00,True,25,False,
+SCALE-04,Scale Builder 04 Infra (Synthetic),Unclear,1272000000.00,False,26,True,
+SCALE-05,Scale Builder 05 Infra (Synthetic),Deviation,1248000000.00,True,27,False,ISO_9001.pdf
+SCALE-06,Scale Builder 06 Infra (Synthetic),Compliant,1224000000.00,True,28,False,
+SCALE-07,Scale Builder 07 Infra (Synthetic),Partial,1200000000.00,True,22,False,
+SCALE-08,Scale Builder 08 Infra (Synthetic),Excluded,1176000000.00,False,23,False,
+SCALE-09,Scale Builder 09 Infra (Synthetic),Unclear,1152000000.00,True,24,False,
+SCALE-10,Scale Builder 10 Infra (Synthetic),Deviation,1356000000.00,True,25,False,ISO_9001.pdf
+SCALE-11,Scale Builder 11 Infra (Synthetic),Compliant,1332000000.00,True,26,True,
+SCALE-12,Scale Builder 12 Infra (Synthetic),Partial,1308000000.00,False,27,False,
+SCALE-13,Scale Builder 13 Infra (Synthetic),Excluded,1284000000.00,True,28,False,
+SCALE-14,Scale Builder 14 Infra (Synthetic),Unclear,1260000000.00,True,22,False,
+SCALE-15,Scale Builder 15 Infra (Synthetic),Deviation,1236000000.00,True,23,False,ISO_9001.pdf
+SCALE-16,Scale Builder 16 Infra (Synthetic),Compliant,1212000000.00,False,24,False,
+SCALE-17,Scale Builder 17 Infra (Synthetic),Partial,1188000000.00,True,25,False,
+SCALE-18,Scale Builder 18 Infra (Synthetic),Excluded,1164000000.00,True,26,False,
+SCALE-19,Scale Builder 19 Infra (Synthetic),Unclear,1140000000.00,True,27,True,
+SCALE-20,Scale Builder 20 Infra (Synthetic),Deviation,1344000000.00,False,28,False,ISO_9001.pdf
+SCALE-21,Scale Builder 21 Infra (Synthetic),Compliant,1320000000.00,True,22,False,
+SCALE-22,Scale Builder 22 Infra (Synthetic),Partial,1296000000.00,True,23,False,
+SCALE-23,Scale Builder 23 Infra (Synthetic),Excluded,1272000000.00,True,24,False,
+SCALE-24,Scale Builder 24 Infra (Synthetic),Unclear,1248000000.00,False,25,False,
+SCALE-25,Scale Builder 25 Infra (Synthetic),Deviation,1224000000.00,True,26,False,ISO_9001.pdf

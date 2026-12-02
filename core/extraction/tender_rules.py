@@ -160,21 +160,46 @@ def _detect_conflicts(docs: list[ParsedDocument]) -> list[TenderConflict]:
     return conflicts
 
 
+_ANNEX1_HEAD_RE = re.compile(r"\bannexure\s*[-–]?\s*i(?![ivx/])\b", re.IGNORECASE)
+_ANNEX2_HEAD_RE = re.compile(r"\bannexure\s*[-–]?\s*ii(?![ivx/])\b", re.IGNORECASE)
+
+
 def _extract_equipment_from_segments(segments: list[ParsedSegment]) -> list[EquipmentRequirement]:
     """Parse structured equipment schedule rows (e.g. Annexure-I)."""
     reqs: list[EquipmentRequirement] = []
     in_annex = False
+    opened_page: int | None = None
+    last_doc_id: str | None = None
     for seg in segments:
+        if seg.source.document_id != last_doc_id:
+            in_annex = False
+            opened_page = None
+            last_doc_id = seg.source.document_id
         txt = seg.text.strip()
-        if "annexure-i" in txt.lower() and "annexure-ii" not in txt.lower():
+        low = txt.lower()
+        if _ANNEX1_HEAD_RE.search(low) and (
+            seg.kind == "heading"
+            or low.startswith("annexure")
+            or low.startswith("list of key plant")
+        ):
             in_annex = True
-        elif "annexure-ii" in txt.lower() or "section 5" in txt.lower():
+            opened_page = seg.source.page_no
+        elif _ANNEX2_HEAD_RE.search(low) or (
+            "section 5" in low and (opened_page is None or seg.source.page_no != opened_page)
+        ):
             in_annex = False
         if not in_annex or seg.kind != "table_row":
             continue
         parts = [p.strip() for p in txt.split("|") if p.strip()]
         if len(parts) < 3 or any(
-            h in txt.lower() for h in ("type of equipment", "sl.", "maximum age")
+            h in low
+            for h in (
+                "type of equipment",
+                "sl.",
+                "maximum age",
+                "verification checkpoint",
+                "parameter | value",
+            )
         ):
             continue
         name = parts[1] if parts[0].rstrip(".").isdigit() and len(parts) > 1 else parts[0]
@@ -185,7 +210,7 @@ def _extract_equipment_from_segments(segments: list[ParsedSegment]) -> list[Equi
             if p.isdigit() and 1 <= int(p) <= 20:
                 age_val = float(p)
                 break
-        if len(name) >= 3:
+        if len(name) >= 3 and (qty_m is not None or age_val is not None or cap_m is not None):
             reqs.append(
                 EquipmentRequirement(
                     name=name,
@@ -202,16 +227,28 @@ def _extract_personnel_from_segments(segments: list[ParsedSegment]) -> list[Pers
     """Parse structured key personnel schedule rows including Or alternatives."""
     reqs: list[PersonnelRequirement] = []
     in_annex = False
+    opened_page: int | None = None
+    last_doc_id: str | None = None
     for seg in segments:
+        if seg.source.document_id != last_doc_id:
+            in_annex = False
+            opened_page = None
+            last_doc_id = seg.source.document_id
         txt = seg.text.strip()
-        if "annexure-ii" in txt.lower():
+        low = txt.lower()
+        if _ANNEX2_HEAD_RE.search(low) and (
+            seg.kind == "heading" or low.startswith("annexure") or low.startswith("key technical")
+        ):
             in_annex = True
-        elif "annexure-iii" in txt.lower() or "section 4" in txt.lower():
+            opened_page = seg.source.page_no
+        elif ("annexure-iii" in low or "section 4" in low) and (
+            opened_page is None or seg.source.page_no != opened_page
+        ):
             in_annex = False
         if not in_annex or seg.kind != "table_row":
             continue
         parts = [p.strip() for p in txt.split("|") if p.strip()]
-        if len(parts) < 3 or "total" in parts[0].lower() or "designation" in txt.lower():
+        if len(parts) < 3 or any(h in low for h in ("total", "designation", "parameter | value")):
             continue
         role = parts[1] if parts[0].rstrip(".").isdigit() and len(parts) > 2 else parts[0]
         qual_raw = parts[2] if parts[0].rstrip(".").isdigit() and len(parts) > 2 else parts[1]
@@ -219,7 +256,7 @@ def _extract_personnel_from_segments(segments: list[ParsedSegment]) -> list[Pers
         qual_opts = [
             q.strip() for q in re.split(r"\bor\b", qual_raw, flags=re.IGNORECASE) if q.strip()
         ]
-        if len(role) >= 3 and qual_opts:
+        if len(role) >= 3 and qual_opts and not qual_raw.startswith("SBD "):
             reqs.append(
                 PersonnelRequirement(
                     role=role,

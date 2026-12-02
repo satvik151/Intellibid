@@ -118,7 +118,7 @@ def extract_contractor_profile(
         return profile
 
     processed = [c for c in plan.chunks if c.chunk_id in set(plan.processed_chunk_ids)]
-    if len(processed) > 6:
+    if len(processed) > 4:
         _signals = (
             "quoted",
             "total amount",
@@ -148,7 +148,7 @@ def extract_contractor_profile(
                 score += 3
             return score
 
-        ranked_ids = {c.chunk_id for c in sorted(processed, key=_score_ctr_chunk, reverse=True)[:4]}
+        ranked_ids = {c.chunk_id for c in sorted(processed, key=_score_ctr_chunk, reverse=True)[:3]}
         skipped = len(processed) - len(ranked_ids)
         processed = [c for c in processed if c.chunk_id in ranked_ids]
         warnings.append(
@@ -224,6 +224,8 @@ def extract_contractor_profile(
             profile.warnings.extend(grounded.correction_warnings)
             if grounded.source_references:
                 profile.field_evidence.setdefault(field_key, []).extend(grounded.source_references)
+            if grounded.value is not None and grounded.value < Decimal("0"):
+                return None
             return grounded.value
 
         if profile.quoted_amount is None:
@@ -282,6 +284,29 @@ def extract_contractor_profile(
         _extend_unique(profile.qualifications, extracted.qualifications)
         _extend_unique(profile.exclusions, extracted.exclusions)
         _extend_unique(profile.commercial_terms, extracted.commercial_terms)
+
+    if profile.quoted_amount is None and profile.boq_items:
+        grand_rows = [
+            it.estimated_amount or it.cached_amount
+            for it in profile.boq_items
+            if it.row_classification == "grand_total"
+            and (it.estimated_amount or it.cached_amount) is not None
+        ]
+        if grand_rows:
+            val = grand_rows[-1]
+            if val is not None and val > Decimal("0"):
+                profile.quoted_amount = val
+        if profile.quoted_amount is None:
+            work_sum = sum(
+                (it.estimated_amount or Decimal("0"))
+                for it in profile.boq_items
+                if it.row_classification == "work_item"
+            )
+            if work_sum > Decimal("0"):
+                profile.quoted_amount = work_sum.quantize(Decimal("0.01"))
+                profile.warnings.append(
+                    "Derived contractor quoted_amount deterministically from BOQ work items."
+                )
 
     profile.warnings = list(dict.fromkeys(profile.warnings))
     return profile

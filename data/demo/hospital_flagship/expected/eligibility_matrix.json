@@ -1,0 +1,63 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "thresholds": {
+    "min_turnover_inr": "1800000000.00",
+    "min_fin_resources_inr": "240000000.00",
+    "similar_work_option_a": "2 works >= INR 48 Cr within 5 yrs of 2026-06-15",
+    "similar_work_option_b": "1 work >= INR 96 Cr within 5 yrs of 2026-06-15",
+    "bid_capacity_formula": "A * 2.0 * 2 - B >= Quoted Bid"
+  },
+  "contractors": {
+    "A_vertex_infraworks": {
+      "turnover": "Supported",
+      "fin_resources": "Supported",
+      "experience": "Supported (Option B: INR 108.5 Cr in 2024)",
+      "bid_capacity": "Supported (INR 780 Cr >= 118.4 Cr)",
+      "equipment": "Supported",
+      "personnel": "Supported",
+      "missing_documents": []
+    },
+    "B_apexbuild_engineering": {
+      "turnover": "Not Supported (INR 92 Cr < 180 Cr)",
+      "fin_resources": "Not Supported (INR 19 Cr < 24 Cr)",
+      "experience": "Not Supported (max INR 35 Cr)",
+      "bid_capacity": "Not Supported (INR 95 Cr < 104.8 Cr)",
+      "equipment": "Not Supported (aged > max age)",
+      "personnel": "Not Supported (underqualified)",
+      "missing_documents": [
+        "ISO_9001_14001_45001.pdf"
+      ]
+    },
+    "C_meridian_construction": {
+      "turnover": "Supported",
+      "fin_resources": "Supported",
+      "experience": "Supported (Option A: INR 72 Cr & 68 Cr)",
+      "bid_capacity": "Supported (INR 980 Cr >= 127.6 Cr)",
+      "equipment": "Supported",
+      "personnel": "Supported (qualified via alternative degrees)",
+      "missing_documents": []
+    },
+    "D_terraspan_projects": {
+      "turnover": "Supported",
+      "fin_resources": "Not Supported (INR 16 Cr < 24 Cr)",
+      "experience": "Not Supported (INR 102 Cr completed 2017 > 5-yr cutoff)",
+      "bid_capacity": "Supported (INR 380 Cr >= 114.2 Cr)",
+      "equipment": "Not Supported (tower crane & batching plant aged)",
+      "personnel": "Unknown (Safety Officer consent unsigned)",
+      "missing_documents": [
+        "Site_Safety_Management_Plan.pdf"
+      ]
+    },
+    "E_crestline_infrastructure": {
+      "turnover": "Unknown (FY24-25 pending)",
+      "fin_resources": "Supported",
+      "experience": "Unknown (INR 98 Cr claimed but Completion Certificate absent)",
+      "bid_capacity": "Unknown (B missing)",
+      "equipment": "Unknown (calibration log missing)",
+      "personnel": "Unknown",
+      "missing_documents": [
+        "Experience_Completion_Certificate.pdf"
+      ]
+    }
+  }
+}

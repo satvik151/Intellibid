@@ -1,0 +1,257 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "contractor_count": 25,
+  "note": "Controlled 25-contractor scale/orchestration fixture; not run against 25 live Ollama calls.",
+  "contractors": [
+    {
+      "contractor_id": "SCALE-01",
+      "contractor_name": "Scale Builder 01 Infra (Synthetic)",
+      "compliance_tier": "Compliant",
+      "quoted_amount_inr": "1344000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 23,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-02",
+      "contractor_name": "Scale Builder 02 Infra (Synthetic)",
+      "compliance_tier": "Partial",
+      "quoted_amount_inr": "1320000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 24,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-03",
+      "contractor_name": "Scale Builder 03 Infra (Synthetic)",
+      "compliance_tier": "Excluded",
+      "quoted_amount_inr": "1296000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 25,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-04",
+      "contractor_name": "Scale Builder 04 Infra (Synthetic)",
+      "compliance_tier": "Unclear",
+      "quoted_amount_inr": "1272000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 26,
+      "has_arithmetic_error": true,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-05",
+      "contractor_name": "Scale Builder 05 Infra (Synthetic)",
+      "compliance_tier": "Deviation",
+      "quoted_amount_inr": "1248000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 27,
+      "has_arithmetic_error": false,
+      "missing_doc": "ISO_9001.pdf"
+    },
+    {
+      "contractor_id": "SCALE-06",
+      "contractor_name": "Scale Builder 06 Infra (Synthetic)",
+      "compliance_tier": "Compliant",
+      "quoted_amount_inr": "1224000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 28,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-07",
+      "contractor_name": "Scale Builder 07 Infra (Synthetic)",
+      "compliance_tier": "Partial",
+      "quoted_amount_inr": "1200000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 22,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-08",
+      "contractor_name": "Scale Builder 08 Infra (Synthetic)",
+      "compliance_tier": "Excluded",
+      "quoted_amount_inr": "1176000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 23,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-09",
+      "contractor_name": "Scale Builder 09 Infra (Synthetic)",
+      "compliance_tier": "Unclear",
+      "quoted_amount_inr": "1152000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 24,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-10",
+      "contractor_name": "Scale Builder 10 Infra (Synthetic)",
+      "compliance_tier": "Deviation",
+      "quoted_amount_inr": "1356000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 25,
+      "has_arithmetic_error": false,
+      "missing_doc": "ISO_9001.pdf"
+    },
+    {
+      "contractor_id": "SCALE-11",
+      "contractor_name": "Scale Builder 11 Infra (Synthetic)",
+      "compliance_tier": "Compliant",
+      "quoted_amount_inr": "1332000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 26,
+      "has_arithmetic_error": true,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-12",
+      "contractor_name": "Scale Builder 12 Infra (Synthetic)",
+      "compliance_tier": "Partial",
+      "quoted_amount_inr": "1308000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 27,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-13",
+      "contractor_name": "Scale Builder 13 Infra (Synthetic)",
+      "compliance_tier": "Excluded",
+      "quoted_amount_inr": "1284000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 28,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-14",
+      "contractor_name": "Scale Builder 14 Infra (Synthetic)",
+      "compliance_tier": "Unclear",
+      "quoted_amount_inr": "1260000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 22,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-15",
+      "contractor_name": "Scale Builder 15 Infra (Synthetic)",
+      "compliance_tier": "Deviation",
+      "quoted_amount_inr": "1236000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 23,
+      "has_arithmetic_error": false,
+      "missing_doc": "ISO_9001.pdf"
+    },
+    {
+      "contractor_id": "SCALE-16",
+      "contractor_name": "Scale Builder 16 Infra (Synthetic)",
+      "compliance_tier": "Compliant",
+      "quoted_amount_inr": "1212000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 24,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-17",
+      "contractor_name": "Scale Builder 17 Infra (Synthetic)",
+      "compliance_tier": "Partial",
+      "quoted_amount_inr": "1188000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 25,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-18",
+      "contractor_name": "Scale Builder 18 Infra (Synthetic)",
+      "compliance_tier": "Excluded",
+      "quoted_amount_inr": "1164000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 26,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-19",
+      "contractor_name": "Scale Builder 19 Infra (Synthetic)",
+      "compliance_tier": "Unclear",
+      "quoted_amount_inr": "1140000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 27,
+      "has_arithmetic_error": true,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-20",
+      "contractor_name": "Scale Builder 20 Infra (Synthetic)",
+      "compliance_tier": "Deviation",
+      "quoted_amount_inr": "1344000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 28,
+      "has_arithmetic_error": false,
+      "missing_doc": "ISO_9001.pdf"
+    },
+    {
+      "contractor_id": "SCALE-21",
+      "contractor_name": "Scale Builder 21 Infra (Synthetic)",
+      "compliance_tier": "Compliant",
+      "quoted_amount_inr": "1320000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 22,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-22",
+      "contractor_name": "Scale Builder 22 Infra (Synthetic)",
+      "compliance_tier": "Partial",
+      "quoted_amount_inr": "1296000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 23,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-23",
+      "contractor_name": "Scale Builder 23 Infra (Synthetic)",
+      "compliance_tier": "Excluded",
+      "quoted_amount_inr": "1272000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 24,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-24",
+      "contractor_name": "Scale Builder 24 Infra (Synthetic)",
+      "compliance_tier": "Unclear",
+      "quoted_amount_inr": "1248000000.00",
+      "gst_inclusive": false,
+      "proposed_duration_months": 25,
+      "has_arithmetic_error": false,
+      "missing_doc": null
+    },
+    {
+      "contractor_id": "SCALE-25",
+      "contractor_name": "Scale Builder 25 Infra (Synthetic)",
+      "compliance_tier": "Deviation",
+      "quoted_amount_inr": "1224000000.00",
+      "gst_inclusive": true,
+      "proposed_duration_months": 26,
+      "has_arithmetic_error": false,
+      "missing_doc": "ISO_9001.pdf"
+    }
+  ]
+}

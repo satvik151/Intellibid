@@ -1,0 +1,25 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "employer_item_count": 150,
+  "employer_total_inr": "1200000000.00",
+  "special_test_items": {
+    "B_excluded_zero_items": [
+      "7.1..7.6 (MGPS)",
+      "10.1..10.6 (STP)"
+    ],
+    "B_arithmetic_error_items": [
+      "1.2",
+      "5.8",
+      "8.4"
+    ],
+    "E_blank_rate_items": [
+      "1.18",
+      "4.11",
+      "6.12"
+    ],
+    "E_explicit_zero_items": [
+      "2.16",
+      "9.8"
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -382,6 +383,17 @@ def extract_tender_summary(
         review_status="draft",
     )
     tender_summary = enrich_tender_summary_with_rules(tender_summary, parsed_docs)
+    if tender_summary.estimated_budget is None and boq_items:
+        work_sum = sum(
+            (it.estimated_amount or Decimal("0"))
+            for it in boq_items
+            if it.row_classification == "work_item"
+        )
+        if work_sum > Decimal("0"):
+            tender_summary.estimated_budget = work_sum.quantize(Decimal("0.01"))
+            tender_summary.warnings.append(
+                "Derived tender estimated_budget deterministically from Employer BOQ items."
+            )
     metadata = {
         "prompt_version": prompt_version,
         "model": model,

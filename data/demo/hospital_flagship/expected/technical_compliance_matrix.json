@@ -1,0 +1,51 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "disciplines": [
+    "Structural Concrete Grade (M30)",
+    "Reinforcement Steel (Fe500D)",
+    "Fire-Rated Doors (120 min)",
+    "OT Filtration (HEPA H14)",
+    "MGPS Medical Copper (HTM 02-01)",
+    "Hospital STP (120 KLD MBBR)",
+    "Duration (<= 24 Months)"
+  ],
+  "contractors": {
+    "A_vertex_infraworks": {
+      "status": "Meets Requirement",
+      "flags": []
+    },
+    "B_apexbuild_engineering": {
+      "status": "Deviation",
+      "flags": [
+        "M25 < M30",
+        "Fe500 != Fe500D",
+        "60m < 120m door",
+        "HEPA H13 < H14",
+        "MGPS Excluded",
+        "STP Excluded"
+      ]
+    },
+    "C_meridian_construction": {
+      "status": "Meets Requirement",
+      "flags": [
+        "M35 exceeds M30",
+        "20m faster delivery"
+      ]
+    },
+    "D_terraspan_projects": {
+      "status": "Deviation",
+      "flags": [
+        "BIM excluded",
+        "50% lead doors only (Partial)",
+        "28m > 24m timeline"
+      ]
+    },
+    "E_crestline_infrastructure": {
+      "status": "Insufficient Evidence",
+      "flags": [
+        "M25/M30 ambiguous",
+        "H13/H14 ambiguous"
+      ]
+    }
+  }
+}

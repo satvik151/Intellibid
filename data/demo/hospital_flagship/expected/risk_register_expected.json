@@ -1,0 +1,28 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "high_risk_findings": [
+    {
+      "contractor": "B_apexbuild_engineering",
+      "category": "scope_exclusion",
+      "summary": "MGPS & STP excluded + M25/Fe500/60m/H13 deviations + failed bid capacity"
+    },
+    {
+      "contractor": "D_terraspan_projects",
+      "category": "financial_and_schedule",
+      "summary": "18% GST excluded (+INR 20.56 Cr hidden impact), 28m timeline, expired 2017 experience"
+    },
+    {
+      "contractor": "E_crestline_infrastructure",
+      "category": "missing_evidence_and_boq",
+      "summary": "Missing completion cert, missing FY24-25 turnover, missing B input, blank BOQ rates"
+    }
+  ],
+  "medium_risk_findings": [
+    {
+      "contractor": "C_meridian_construction",
+      "category": "commercial_deviation",
+      "summary": "Requests 15% mobilization advance vs 10% cap; +6.33% above budget"
+    }
+  ],
+  "advisory_only_notice": "No automatic contract award. Human committee decision required."
+}

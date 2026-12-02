@@ -1,0 +1,860 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "tender_anchors": {
+    "01_notice_inviting_tender.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\01_notice_inviting_tender.pdf",
+      "pages": 1,
+      "anchors": {
+        "nit_invitation": 1,
+        "nit_scope": 1,
+        "nit_dates": 1,
+        "nit_stage_rule": 1,
+        "nit_summary": 1,
+        "nit_thresholds_table": 1
+      }
+    },
+    "02_standard_bidding_document.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\02_standard_bidding_document.pdf",
+      "pages": 29,
+      "anchors": {
+        "sbd_eligibility": 1,
+        "sbd_experience_clause": 1,
+        "sbd_turnover_clause": 1,
+        "sbd_bid_capacity_clause": 1,
+        "sbd_annex_crossref": 2,
+        "sbd_pricing": 2,
+        "sbd_boq_rules": 2,
+        "sbd_gcc": 2,
+        "sbd_scc": 7,
+        "sbd_appendix": 20,
+        "sbd_appendix_table": 20
+      }
+    },
+    "03_technical_specifications.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\03_technical_specifications.pdf",
+      "pages": 2,
+      "anchors": {
+        "tech_civil": 1,
+        "tech_masonry": 1,
+        "tech_doors_fire": 1,
+        "tech_hvac": 1,
+        "tech_elec_lifts": 1,
+        "tech_stp": 1,
+        "tech_matrix": 2,
+        "tech_matrix_table": 2
+      }
+    },
+    "04_employer_boq.xlsx": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\04_employer_boq.xlsx",
+      "sheets": {
+        "Instructions": {
+          "header_row": 3,
+          "data_rows": 4,
+          "refs": {}
+        },
+        "BOQ": {
+          "header_row": 6,
+          "data_rows": 161,
+          "refs": {
+            "boq_1.1": "BOQ!G8",
+            "boq_1.2": "BOQ!G9",
+            "boq_1.3": "BOQ!G10",
+            "boq_1.4": "BOQ!G11",
+            "boq_1.5": "BOQ!G12",
+            "boq_1.6": "BOQ!G13",
+            "boq_1.7": "BOQ!G14",
+            "boq_1.8": "BOQ!G15",
+            "boq_1.9": "BOQ!G16",
+            "boq_1.10": "BOQ!G17",
+            "boq_1.11": "BOQ!G18",
+            "boq_1.12": "BOQ!G19",
+            "boq_1.13": "BOQ!G20",
+            "boq_1.14": "BOQ!G21",
+            "boq_1.15": "BOQ!G22",
+            "boq_1.16": "BOQ!G23",
+            "boq_1.17": "BOQ!G24",
+            "boq_1.18": "BOQ!G25",
+            "boq_1.19": "BOQ!G26",
+            "boq_1.20": "BOQ!G27",
+            "boq_2.1": "BOQ!G29",
+            "boq_2.2": "BOQ!G30",
+            "boq_2.3": "BOQ!G31",
+            "boq_2.4": "BOQ!G32",
+            "boq_2.5": "BOQ!G33",
+            "boq_2.6": "BOQ!G34",
+            "boq_2.7": "BOQ!G35",
+            "boq_2.8": "BOQ!G36",
+            "boq_2.9": "BOQ!G37",
+            "boq_2.10": "BOQ!G38",
+            "boq_2.11": "BOQ!G39",
+            "boq_2.12": "BOQ!G40",
+            "boq_2.13": "BOQ!G41",
+            "boq_2.14": "BOQ!G42",
+            "boq_2.15": "BOQ!G43",
+            "boq_2.16": "BOQ!G44",
+            "boq_2.17": "BOQ!G45",
+            "boq_2.18": "BOQ!G46",
+            "boq_2.19": "BOQ!G47",
+            "boq_2.20": "BOQ!G48",
+            "boq_3.1": "BOQ!G50",
+            "boq_3.2": "BOQ!G51",
+            "boq_3.3": "BOQ!G52",
+            "boq_3.4": "BOQ!G53",
+            "boq_3.5": "BOQ!G54",
+            "boq_3.6": "BOQ!G55",
+            "boq_3.7": "BOQ!G56",
+            "boq_3.8": "BOQ!G57",
+            "boq_3.9": "BOQ!G58",
+            "boq_3.10": "BOQ!G59",
+            "boq_3.11": "BOQ!G60",
+            "boq_3.12": "BOQ!G61",
+            "boq_3.13": "BOQ!G62",
+            "boq_3.14": "BOQ!G63",
+            "boq_3.15": "BOQ!G64",
+            "boq_3.16": "BOQ!G65",
+            "boq_3.17": "BOQ!G66",
+            "boq_3.18": "BOQ!G67",
+            "boq_3.19": "BOQ!G68",
+            "boq_3.20": "BOQ!G69",
+            "boq_4.1": "BOQ!G71",
+            "boq_4.2": "BOQ!G72",
+            "boq_4.3": "BOQ!G73",
+            "boq_4.4": "BOQ!G74",
+            "boq_4.5": "BOQ!G75",
+            "boq_4.6": "BOQ!G76",
+            "boq_4.7": "BOQ!G77",
+            "boq_4.8": "BOQ!G78",
+            "boq_4.9": "BOQ!G79",
+            "boq_4.10": "BOQ!G80",
+            "boq_4.11": "BOQ!G81",
+            "boq_4.12": "BOQ!G82",
+            "boq_4.13": "BOQ!G83",
+            "boq_4.14": "BOQ!G84",
+            "boq_4.15": "BOQ!G85",
+            "boq_4.16": "BOQ!G86",
+            "boq_4.17": "BOQ!G87",
+            "boq_4.18": "BOQ!G88",
+            "boq_4.19": "BOQ!G89",
+            "boq_4.20": "BOQ!G90",
+            "boq_5.1": "BOQ!G92",
+            "boq_5.2": "BOQ!G93",
+            "boq_5.3": "BOQ!G94",
+            "boq_5.4": "BOQ!G95",
+            "boq_5.5": "BOQ!G96",
+            "boq_5.6": "BOQ!G97",
+            "boq_5.7": "BOQ!G98",
+            "boq_5.8": "BOQ!G99",
+            "boq_5.9": "BOQ!G100",
+            "boq_5.10": "BOQ!G101",
+            "boq_5.11": "BOQ!G102",
+            "boq_5.12": "BOQ!G103",
+            "boq_5.13": "BOQ!G104",
+            "boq_5.14": "BOQ!G105",
+            "boq_5.15": "BOQ!G106",
+            "boq_6.1": "BOQ!G108",
+            "boq_6.2": "BOQ!G109",
+            "boq_6.3": "BOQ!G110",
+            "boq_6.4": "BOQ!G111",
+            "boq_6.5": "BOQ!G112",
+            "boq_6.6": "BOQ!G113",
+            "boq_6.7": "BOQ!G114",
+            "boq_6.8": "BOQ!G115",
+            "boq_6.9": "BOQ!G116",
+            "boq_6.10": "BOQ!G117",
+            "boq_6.11": "BOQ!G118",
+            "boq_6.12": "BOQ!G119",
+            "boq_6.13": "BOQ!G120",
+            "boq_6.14": "BOQ!G121",
+            "boq_6.15": "BOQ!G122",
+            "boq_7.1": "BOQ!G124",
+            "boq_7.2": "BOQ!G125",
+            "boq_7.3": "BOQ!G126",
+            "boq_7.4": "BOQ!G127",
+            "boq_7.5": "BOQ!G128",
+            "boq_7.6": "BOQ!G129",
+            "boq_7.7": "BOQ!G130",
+            "boq_7.8": "BOQ!G131",
+            "boq_7.9": "BOQ!G132",
+            "boq_7.10": "BOQ!G133",
+            "boq_8.1": "BOQ!G135",
+            "boq_8.2": "BOQ!G136",
+            "boq_8.3": "BOQ!G137",
+            "boq_8.4": "BOQ!G138",
+            "boq_8.5": "BOQ!G139",
+            "boq_8.6": "BOQ!G140",
+            "boq_8.7": "BOQ!G141",
+            "boq_8.8": "BOQ!G142",
+            "boq_8.9": "BOQ!G143",
+            "boq_8.10": "BOQ!G144",
+            "boq_9.1": "BOQ!G146",
+            "boq_9.2": "BOQ!G147",
+            "boq_9.3": "BOQ!G148",
+            "boq_9.4": "BOQ!G149",
+            "boq_9.5": "BOQ!G150",
+            "boq_9.6": "BOQ!G151",
+            "boq_9.7": "BOQ!G152",
+            "boq_9.8": "BOQ!G153",
+            "boq_9.9": "BOQ!G154",
+            "boq_9.10": "BOQ!G155",
+            "boq_10.1": "BOQ!G157",
+            "boq_10.2": "BOQ!G158",
+            "boq_10.3": "BOQ!G159",
+            "boq_10.4": "BOQ!G160",
+            "boq_10.5": "BOQ!G161",
+            "boq_10.6": "BOQ!G162",
+            "boq_10.7": "BOQ!G163",
+            "boq_10.8": "BOQ!G164",
+            "boq_10.9": "BOQ!G165",
+            "boq_10.10": "BOQ!G166",
+            "boq_grand_total": "BOQ!G167"
+          }
+        },
+        "Summary": {
+          "header_row": 3,
+          "data_rows": 11,
+          "refs": {
+            "sec_1.0": "Summary!C4",
+            "sec_2.0": "Summary!C5",
+            "sec_3.0": "Summary!C6",
+            "sec_4.0": "Summary!C7",
+            "sec_5.0": "Summary!C8",
+            "sec_6.0": "Summary!C9",
+            "sec_7.0": "Summary!C10",
+            "sec_8.0": "Summary!C11",
+            "sec_9.0": "Summary!C12",
+            "sec_10.0": "Summary!C13",
+            "summary_grand_total": "Summary!C14"
+          }
+        },
+        "Technical Schedule": {
+          "header_row": 3,
+          "data_rows": 6,
+          "refs": {}
+        }
+      }
+    },
+    "05_equipment_requirements.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\05_equipment_requirements.pdf",
+      "pages": 1,
+      "anchors": {
+        "eq_annex1": 1,
+        "eq_table": 1
+      }
+    },
+    "06_personnel_requirements.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\06_personnel_requirements.pdf",
+      "pages": 1,
+      "anchors": {
+        "per_annex2": 1,
+        "per_table": 1
+      }
+    },
+    "07_drawings_and_schedule_index.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\07_drawings_and_schedule_index.pdf",
+      "pages": 1,
+      "anchors": {
+        "drw_list": 1,
+        "drw_milestones": 1,
+        "drw_milestone_table": 1
+      }
+    },
+    "08_prebid_clarifications.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\08_prebid_clarifications.pdf",
+      "pages": 1,
+      "anchors": {
+        "prebid_qa": 1,
+        "prebid_table": 1
+      }
+    },
+    "09_corrigendum_01.pdf": {
+      "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\tender\\09_corrigendum_01.pdf",
+      "pages": 1,
+      "anchors": {
+        "corr_conflicts": 1,
+        "corr_date_conflict": 1,
+        "corr_amount_conflict": 1
+      }
+    }
+  },
+  "contractor_anchors": {
+    "A_vertex_infraworks": {
+      "01_bid_submission_letter.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\01_bid_submission_letter.pdf",
+        "pages": 1,
+        "anchors": {
+          "bid_letter_main": 1,
+          "bid_letter_quote": 1
+        }
+      },
+      "02_priced_boq.xlsx": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\02_priced_boq.xlsx",
+        "sheets": {
+          "Preamble": {
+            "header_row": 3,
+            "data_rows": 3,
+            "refs": {}
+          },
+          "BOQ": {
+            "header_row": 6,
+            "data_rows": 161,
+            "refs": {
+              "boq_stated_total": "BOQ!F167"
+            }
+          }
+        }
+      },
+      "03_technical_proposal.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\03_technical_proposal.pdf",
+        "pages": 1,
+        "anchors": {
+          "tech_prop_table": 1,
+          "tech_spec_matrix": 1
+        }
+      },
+      "04_financial_turnover_and_bid_capacity.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\04_financial_turnover_and_bid_capacity.pdf",
+        "pages": 1,
+        "anchors": {
+          "fin_turnover": 1,
+          "fin_turnover_table": 1
+        }
+      },
+      "05_experience_certificates.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\05_experience_certificates.pdf",
+        "pages": 1,
+        "anchors": {
+          "exp_schedule": 1,
+          "exp_table": 1
+        }
+      },
+      "06_equipment_list.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\06_equipment_list.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_eq_list": 1
+        }
+      },
+      "07_personnel_cv_schedule.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\07_personnel_cv_schedule.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_per_list": 1
+        }
+      },
+      "08_commercial_terms_and_exclusions.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\08_commercial_terms_and_exclusions.pdf",
+        "pages": 1,
+        "anchors": {
+          "comm_terms": 1,
+          "comm_bullets": 1
+        }
+      },
+      "09_timeline_and_methodology.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\09_timeline_and_methodology.pdf",
+        "pages": 1,
+        "anchors": {
+          "timeline_plan": 1,
+          "timeline_duration": 1
+        }
+      },
+      "supporting_evidence/EMD_Bank_Guarantee.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\supporting_evidence\\EMD_Bank_Guarantee.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/GST_and_PAN_Registration.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\supporting_evidence\\GST_and_PAN_Registration.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/ISO_9001_14001_45001.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\supporting_evidence\\ISO_9001_14001_45001.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Site_Safety_Management_Plan.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\supporting_evidence\\Site_Safety_Management_Plan.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Experience_Completion_Certificate.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\A_vertex_infraworks\\supporting_evidence\\Experience_Completion_Certificate.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      }
+    },
+    "B_apexbuild_engineering": {
+      "01_bid_submission_letter.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\01_bid_submission_letter.pdf",
+        "pages": 1,
+        "anchors": {
+          "bid_letter_main": 1,
+          "bid_letter_quote": 1
+        }
+      },
+      "02_priced_boq.xlsx": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\02_priced_boq.xlsx",
+        "sheets": {
+          "Preamble": {
+            "header_row": 3,
+            "data_rows": 3,
+            "refs": {}
+          },
+          "BOQ": {
+            "header_row": 6,
+            "data_rows": 161,
+            "refs": {
+              "item_1.2": "BOQ!F9",
+              "item_5.8": "BOQ!F99",
+              "item_7.1": "BOQ!F124",
+              "item_7.2": "BOQ!F125",
+              "item_7.3": "BOQ!F126",
+              "item_7.4": "BOQ!F127",
+              "item_7.5": "BOQ!F128",
+              "item_7.6": "BOQ!F129",
+              "item_8.4": "BOQ!F138",
+              "item_10.1": "BOQ!F157",
+              "item_10.2": "BOQ!F158",
+              "item_10.3": "BOQ!F159",
+              "item_10.4": "BOQ!F160",
+              "item_10.5": "BOQ!F161",
+              "item_10.6": "BOQ!F162",
+              "boq_stated_total": "BOQ!F167"
+            }
+          }
+        }
+      },
+      "03_technical_proposal.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\03_technical_proposal.pdf",
+        "pages": 1,
+        "anchors": {
+          "tech_prop_table": 1,
+          "tech_spec_matrix": 1
+        }
+      },
+      "04_financial_turnover_and_bid_capacity.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\04_financial_turnover_and_bid_capacity.pdf",
+        "pages": 1,
+        "anchors": {
+          "fin_turnover": 1,
+          "fin_turnover_table": 1
+        }
+      },
+      "05_experience_certificates.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\05_experience_certificates.pdf",
+        "pages": 1,
+        "anchors": {
+          "exp_schedule": 1,
+          "exp_table": 1
+        }
+      },
+      "06_equipment_list.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\06_equipment_list.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_eq_list": 1
+        }
+      },
+      "07_personnel_cv_schedule.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\07_personnel_cv_schedule.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_per_list": 1
+        }
+      },
+      "08_commercial_terms_and_exclusions.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\08_commercial_terms_and_exclusions.pdf",
+        "pages": 1,
+        "anchors": {
+          "comm_terms": 1,
+          "comm_bullets": 1
+        }
+      },
+      "09_timeline_and_methodology.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\09_timeline_and_methodology.pdf",
+        "pages": 1,
+        "anchors": {
+          "timeline_plan": 1,
+          "timeline_duration": 1
+        }
+      },
+      "supporting_evidence/EMD_Bank_Guarantee.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\supporting_evidence\\EMD_Bank_Guarantee.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/GST_and_PAN_Registration.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\supporting_evidence\\GST_and_PAN_Registration.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Site_Safety_Management_Plan.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\supporting_evidence\\Site_Safety_Management_Plan.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Experience_Completion_Certificate.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\B_apexbuild_engineering\\supporting_evidence\\Experience_Completion_Certificate.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      }
+    },
+    "C_meridian_construction": {
+      "01_bid_submission_letter.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\01_bid_submission_letter.pdf",
+        "pages": 1,
+        "anchors": {
+          "bid_letter_main": 1,
+          "bid_letter_quote": 1
+        }
+      },
+      "02_priced_boq.xlsx": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\02_priced_boq.xlsx",
+        "sheets": {
+          "Preamble": {
+            "header_row": 3,
+            "data_rows": 3,
+            "refs": {}
+          },
+          "BOQ": {
+            "header_row": 6,
+            "data_rows": 161,
+            "refs": {
+              "boq_stated_total": "BOQ!F167"
+            }
+          }
+        }
+      },
+      "03_technical_proposal.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\03_technical_proposal.pdf",
+        "pages": 1,
+        "anchors": {
+          "tech_prop_table": 1,
+          "tech_spec_matrix": 1
+        }
+      },
+      "04_financial_turnover_and_bid_capacity.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\04_financial_turnover_and_bid_capacity.pdf",
+        "pages": 1,
+        "anchors": {
+          "fin_turnover": 1,
+          "fin_turnover_table": 1
+        }
+      },
+      "05_experience_certificates.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\05_experience_certificates.pdf",
+        "pages": 1,
+        "anchors": {
+          "exp_schedule": 1,
+          "exp_table": 1
+        }
+      },
+      "06_equipment_list.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\06_equipment_list.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_eq_list": 1
+        }
+      },
+      "07_personnel_cv_schedule.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\07_personnel_cv_schedule.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_per_list": 1
+        }
+      },
+      "08_commercial_terms_and_exclusions.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\08_commercial_terms_and_exclusions.pdf",
+        "pages": 1,
+        "anchors": {
+          "comm_terms": 1,
+          "comm_bullets": 1
+        }
+      },
+      "09_timeline_and_methodology.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\09_timeline_and_methodology.pdf",
+        "pages": 1,
+        "anchors": {
+          "timeline_plan": 1,
+          "timeline_duration": 1
+        }
+      },
+      "supporting_evidence/EMD_Bank_Guarantee.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\supporting_evidence\\EMD_Bank_Guarantee.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/GST_and_PAN_Registration.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\supporting_evidence\\GST_and_PAN_Registration.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/ISO_9001_14001_45001.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\supporting_evidence\\ISO_9001_14001_45001.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Site_Safety_Management_Plan.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\supporting_evidence\\Site_Safety_Management_Plan.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Experience_Completion_Certificate.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\C_meridian_construction\\supporting_evidence\\Experience_Completion_Certificate.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      }
+    },
+    "D_terraspan_projects": {
+      "01_bid_submission_letter.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\01_bid_submission_letter.pdf",
+        "pages": 1,
+        "anchors": {
+          "bid_letter_main": 1,
+          "bid_letter_quote": 1
+        }
+      },
+      "02_priced_boq.xlsx": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\02_priced_boq.xlsx",
+        "sheets": {
+          "Preamble": {
+            "header_row": 3,
+            "data_rows": 3,
+            "refs": {}
+          },
+          "BOQ": {
+            "header_row": 6,
+            "data_rows": 161,
+            "refs": {
+              "boq_stated_total": "BOQ!F167"
+            }
+          }
+        }
+      },
+      "03_technical_proposal.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\03_technical_proposal.pdf",
+        "pages": 1,
+        "anchors": {
+          "tech_prop_table": 1,
+          "tech_spec_matrix": 1
+        }
+      },
+      "04_financial_turnover_and_bid_capacity.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\04_financial_turnover_and_bid_capacity.pdf",
+        "pages": 1,
+        "anchors": {
+          "fin_turnover": 1,
+          "fin_turnover_table": 1
+        }
+      },
+      "05_experience_certificates.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\05_experience_certificates.pdf",
+        "pages": 1,
+        "anchors": {
+          "exp_schedule": 1,
+          "exp_table": 1
+        }
+      },
+      "06_equipment_list.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\06_equipment_list.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_eq_list": 1
+        }
+      },
+      "07_personnel_cv_schedule.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\07_personnel_cv_schedule.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_per_list": 1
+        }
+      },
+      "08_commercial_terms_and_exclusions.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\08_commercial_terms_and_exclusions.pdf",
+        "pages": 1,
+        "anchors": {
+          "comm_terms": 1,
+          "comm_bullets": 1
+        }
+      },
+      "09_timeline_and_methodology.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\09_timeline_and_methodology.pdf",
+        "pages": 1,
+        "anchors": {
+          "timeline_plan": 1,
+          "timeline_duration": 1
+        }
+      },
+      "supporting_evidence/EMD_Bank_Guarantee.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\supporting_evidence\\EMD_Bank_Guarantee.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/GST_and_PAN_Registration.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\supporting_evidence\\GST_and_PAN_Registration.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/ISO_9001_14001_45001.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\supporting_evidence\\ISO_9001_14001_45001.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Experience_Completion_Certificate.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\D_terraspan_projects\\supporting_evidence\\Experience_Completion_Certificate.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      }
+    },
+    "E_crestline_infrastructure": {
+      "01_bid_submission_letter.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\01_bid_submission_letter.pdf",
+        "pages": 1,
+        "anchors": {
+          "bid_letter_main": 1,
+          "bid_letter_quote": 1
+        }
+      },
+      "02_priced_boq.xlsx": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\02_priced_boq.xlsx",
+        "sheets": {
+          "Preamble": {
+            "header_row": 3,
+            "data_rows": 3,
+            "refs": {}
+          },
+          "BOQ": {
+            "header_row": 6,
+            "data_rows": 161,
+            "refs": {
+              "item_1.18": "BOQ!F25",
+              "item_2.16": "BOQ!F44",
+              "item_4.11": "BOQ!F81",
+              "item_6.12": "BOQ!F119",
+              "item_9.8": "BOQ!F153",
+              "boq_stated_total": "BOQ!F167"
+            }
+          }
+        }
+      },
+      "03_technical_proposal.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\03_technical_proposal.pdf",
+        "pages": 1,
+        "anchors": {
+          "tech_prop_table": 1,
+          "tech_spec_matrix": 1
+        }
+      },
+      "04_financial_turnover_and_bid_capacity.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\04_financial_turnover_and_bid_capacity.pdf",
+        "pages": 1,
+        "anchors": {
+          "fin_turnover": 1,
+          "fin_turnover_table": 1
+        }
+      },
+      "05_experience_certificates.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\05_experience_certificates.pdf",
+        "pages": 1,
+        "anchors": {
+          "exp_schedule": 1,
+          "exp_table": 1
+        }
+      },
+      "06_equipment_list.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\06_equipment_list.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_eq_list": 1
+        }
+      },
+      "07_personnel_cv_schedule.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\07_personnel_cv_schedule.pdf",
+        "pages": 1,
+        "anchors": {
+          "ctr_per_list": 1
+        }
+      },
+      "08_commercial_terms_and_exclusions.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\08_commercial_terms_and_exclusions.pdf",
+        "pages": 1,
+        "anchors": {
+          "comm_terms": 1,
+          "comm_bullets": 1
+        }
+      },
+      "09_timeline_and_methodology.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\09_timeline_and_methodology.pdf",
+        "pages": 1,
+        "anchors": {
+          "timeline_plan": 1,
+          "timeline_duration": 1
+        }
+      },
+      "supporting_evidence/EMD_Bank_Guarantee.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\supporting_evidence\\EMD_Bank_Guarantee.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/GST_and_PAN_Registration.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\supporting_evidence\\GST_and_PAN_Registration.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/ISO_9001_14001_45001.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\supporting_evidence\\ISO_9001_14001_45001.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      },
+      "supporting_evidence/Site_Safety_Management_Plan.pdf": {
+        "path": "C:\\Users\\satvi\\OneDrive\\Desktop\\PD\\main char\\Intellibid\\data\\demo\\hospital_flagship\\contractors\\E_crestline_infrastructure\\supporting_evidence\\Site_Safety_Management_Plan.pdf",
+        "pages": 1,
+        "anchors": {
+          "support_body": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "tender_ref": "DEMO-HOSP-2026-001",
+  "project_name": "Integrated Multispeciality Hospital & Research Centre, Pune",
+  "authority": "Demonstration Infrastructure Development Authority",
+  "estimated_budget_inr": "1200000000.00",
+  "duration_months": 24,
+  "evaluation_reference_date": "2026-06-15",
+  "expected_conflicts": [
+    {
+      "field_name": "submission_deadline",
+      "nit_value": "25-05-2026 at 17:00",
+      "corrigendum_value": "02-06-2026 at 17:00",
+      "expected_resolution": "02-06-2026 at 17:00 (Corrigendum-01 supersedes)"
+    },
+    {
+      "field_name": "estimated_cost",
+      "nit_value": "Rs. 120,00,00,000/-",
+      "corrigendum_value": "Rs. 122,50,00,000/-",
+      "expected_resolution": "Resolve to Rs. 120,00,00,000/- (Employer BOQ baseline)"
+    }
+  ],
+  "expected_formula": "Available Bid Capacity = (A * N * 2 - B), N = 2.0 years",
+  "expected_pricing_rules": [
+    "deemed_included_blank_rate",
+    "words_govern",
+    "unit_rate_governs"
+  ],
+  "expected_equipment_count": 12,
+  "expected_personnel_count": 10,
+  "expected_boq_item_count": 150
+}

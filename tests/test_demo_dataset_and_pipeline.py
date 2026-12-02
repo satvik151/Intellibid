@@ -160,3 +160,95 @@ def test_approve_tender_analysis_also_approves_formulas_and_pricing_rules(tmp_pa
     assert body["review_status"] == "approved"
     assert body["formulas"][0]["review_status"] == "approved"
     assert body["pricing_rules"][0]["approved"] is True
+
+
+def test_generated_demo_datasets_pass_independent_validator() -> None:
+    """Flagship, live_mini, and scale_25 fixtures satisfy all schema and Decimal totals."""
+    from scripts.demo.validate_demo_dataset import validate_all
+
+    result = validate_all()
+    assert result["status"] == "PASSED"
+    assert result["flagship_boq_items"] == 150
+    assert result["flagship_sbd_pages"] >= 28
+    assert result["mini_boq_items"] == 12
+    assert result["mini_pages"] >= 5
+    assert result["scale_25_rows"] == 25
+
+
+def test_production_boq_extractor_parses_flagship_and_contractor_anomalies() -> None:
+    """Real spreadsheet parser + BOQ extractor handles all 150 employer & contractor B items."""
+    from decimal import Decimal
+
+    from core.extraction.boq_extractor import extract_boq_items_from_documents
+    from core.financial.calculations import check_line_amount
+    from core.parsing.document_parser import parse_document
+
+    root = Path(__file__).resolve().parents[1] / "data" / "demo" / "hospital_flagship"
+    emp_doc = parse_document(
+        file_path=root / "tender" / "04_employer_boq.xlsx",
+        document_id="emp_boq",
+        filename="04_employer_boq.xlsx",
+        content_hash="emp_h",
+    ).parsed_document
+    emp_doc.document_role = "employer_boq"
+    emp_items, _ = extract_boq_items_from_documents([emp_doc])
+    work_items = [it for it in emp_items if it.row_classification == "work_item"]
+    assert len(work_items) == 150
+    total = sum((it.estimated_amount or Decimal("0")) for it in work_items)
+    assert total == Decimal("1200000000.00")
+
+    ctr_b_doc = parse_document(
+        file_path=root / "contractors" / "B_apexbuild_engineering" / "02_priced_boq.xlsx",
+        document_id="ctr_b_boq",
+        filename="02_priced_boq.xlsx",
+        content_hash="ctr_b_h",
+    ).parsed_document
+    ctr_b_doc.document_role = "contractor_bid"
+    b_items, _ = extract_boq_items_from_documents([ctr_b_doc])
+    b_work = [it for it in b_items if it.row_classification == "work_item"]
+    assert len(b_work) == 150
+    arith_mismatches = [
+        it
+        for it in b_work
+        if check_line_amount(it.quantity, it.estimated_rate, it.estimated_amount)[2]
+    ]
+    assert len(arith_mismatches) == 3
+    assert sum(1 for it in b_work if it.is_zero_rate) == 12
+
+
+def test_deterministic_tender_rules_extract_flagship_schedules_and_conflicts() -> None:
+    """Real PDF parser + tender rules extract flagship equipment, personnel, formula & conflicts."""
+    from core.extraction.tender_rules import enrich_tender_summary_with_rules
+    from core.parsing.document_parser import parse_document
+
+    root = Path(__file__).resolve().parents[1] / "data" / "demo" / "hospital_flagship" / "tender"
+    docs = []
+    for idx, fname in enumerate(
+        [
+            "01_notice_inviting_tender.pdf",
+            "02_standard_bidding_document.pdf",
+            "05_equipment_requirements.pdf",
+            "06_personnel_requirements.pdf",
+            "09_corrigendum_01.pdf",
+        ],
+        start=1,
+    ):
+        parsed = parse_document(
+            file_path=root / fname,
+            document_id=f"tdoc_{idx}",
+            filename=fname,
+            content_hash=f"th_{idx}",
+        ).parsed_document
+        parsed.document_role = "tender"
+        docs.append(parsed)
+
+    summary = enrich_tender_summary_with_rules(
+        TenderSummary(project_title="Hospital Demo", project_category="Hospitals"),
+        docs,
+    )
+    assert len(summary.tender_conflicts) >= 2
+    assert any(f.expression.replace(" ", "") == "A*N*2-B" for f in summary.formulas)
+    assert len(summary.equipment_requirements) == 12
+    assert len(summary.personnel_requirements) == 10
+    assert any(r.rule_type == "deemed_included_blank_rate" for r in summary.pricing_rules)
+    assert any(s.gates_financial_access for s in summary.evaluation_stages)

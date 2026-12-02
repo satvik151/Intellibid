@@ -1,0 +1,328 @@
+{
+  "health": {
+    "status": "ok",
+    "database_connected": true,
+    "ocr_available": true,
+    "max_contractors_per_project": 25,
+    "allowed_extensions": [
+      ".pdf",
+      ".xlsx",
+      ".xls",
+      ".csv"
+    ],
+    "llm_model": "qwen3:4b",
+    "ollama_available": true,
+    "embedding_backend": "sentence_transformers"
+  },
+  "live_mini": {
+    "project_id": "proj_f50922ffd5e3",
+    "project_name": "DEMO \u2014 Live Mini Construction Tender",
+    "tender_analysis_id": "ta_5f16bcf49a66",
+    "analysis_run_id": "run_ef28a19e82ec",
+    "run_status": "completed",
+    "stage_lock_403_verified": true,
+    "tender_analysis_seconds": 751.01,
+    "evaluation_seconds": 604.14,
+    "total_seconds": 1356.09,
+    "conflicts_detected": 1,
+    "conflicts_resolved": [
+      {
+        "conflict_id": "conf_budget_2c0499ba",
+        "selected": "Rs. 10,00,00,000/- (100000000)"
+      }
+    ],
+    "equipment_count": 3,
+    "personnel_count": 2,
+    "estimated_budget": "100000000.00",
+    "boq_rows_count": 12,
+    "financial_comparison": [
+      {
+        "contractor_id": "ctr_0fc7d6824944",
+        "quoted_amount": "98500000.00",
+        "currency": "INR",
+        "base_amount": null,
+        "tax_amount": null,
+        "tax_inclusion": "included",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": "98500000.00",
+        "computed_boq_total": "98500000.00",
+        "arithmetic_discrepancy_count": 0,
+        "budget_deviation": "-1500000.00",
+        "budget_deviation_percent": "-1.50",
+        "leveled_cost": "98500000.00",
+        "has_unresolved_adjustments": false,
+        "missing_boq_item_count": 0,
+        "warnings": []
+      },
+      {
+        "contractor_id": "ctr_002a63793190",
+        "quoted_amount": "88500001.50",
+        "currency": "INR",
+        "base_amount": null,
+        "tax_amount": null,
+        "tax_inclusion": "included",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": "88500001.50",
+        "computed_boq_total": "89000001.50",
+        "arithmetic_discrepancy_count": 1,
+        "budget_deviation": "-11499998.50",
+        "budget_deviation_percent": "-11.50",
+        "leveled_cost": "88500001.50",
+        "has_unresolved_adjustments": false,
+        "missing_boq_item_count": 0,
+        "warnings": []
+      }
+    ],
+    "risk_summary": {
+      "low": 0,
+      "high": 1,
+      "medium": 1,
+      "informational": 0
+    },
+    "metrics": {
+      "inference_requests": 30,
+      "total_duration_seconds": 591.1528392000473,
+      "total_load_duration_seconds": 0.1562719,
+      "total_prompt_eval_seconds": 156.43477899899997,
+      "total_eval_seconds": 426.0828300000001,
+      "total_prompt_tokens": 29310,
+      "total_completion_tokens": 5478,
+      "cache_hits": 0,
+      "failed_requests": 0,
+      "parsed_document_count": 0,
+      "evaluated_contractor_count": 2,
+      "last_call_telemetry": {
+        "model": "qwen3:4b",
+        "eval_seconds": 6.2208,
+        "load_seconds": 0.0047,
+        "wall_seconds": 12.3042,
+        "prompt_tokens": 1074,
+        "completion_tokens": 87,
+        "prompt_eval_seconds": 6.0316
+      }
+    }
+  },
+  "hospital_flagship": {
+    "project_id": "proj_ac8871967e92",
+    "project_name": "DEMO \u2014 Integrated Multispeciality Hospital",
+    "tender_analysis_id": "ta_4cefdfb349e5",
+    "analysis_run_id": "run_f68d98a47209",
+    "run_status": "completed",
+    "stage_lock_403_verified": true,
+    "contractor_ids": {
+      "Vertex InfraWorks Ltd (Synthetic)": "ctr_a36d917d63d4",
+      "ApexBuild Engineering Pvt Ltd (Synthetic)": "ctr_ebed88e98ac6",
+      "Meridian Construction Systems (Synthetic)": "ctr_3d41795d2283",
+      "TerraSpan Projects LLP (Synthetic)": "ctr_afe0d1cc4e5b",
+      "Crestline Infrastructure Corp (Synthetic)": "ctr_62343464681c"
+    },
+    "conflicts_detected": 2,
+    "equipment_count": 12,
+    "personnel_count": 10,
+    "formula_evaluations": {
+      "A_vertex_infraworks": null,
+      "B_apexbuild_engineering": null,
+      "C_meridian_construction": null,
+      "D_terraspan_projects": null,
+      "E_crestline_infrastructure": null
+    },
+    "reviewed_finding_id": "find_bd5bd69cb3",
+    "estimated_budget": "1200000000.00",
+    "boq_rows_count": 150,
+    "financial_comparison": [
+      {
+        "contractor_id": "ctr_a36d917d63d4",
+        "quoted_amount": "1184000000.00",
+        "currency": "INR",
+        "base_amount": null,
+        "tax_amount": null,
+        "tax_inclusion": "included",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": "1184000000.00",
+        "computed_boq_total": "1184000000.00",
+        "arithmetic_discrepancy_count": 0,
+        "budget_deviation": "-16000000.00",
+        "budget_deviation_percent": "-1.33",
+        "leveled_cost": "1184000000.00",
+        "has_unresolved_adjustments": false,
+        "missing_boq_item_count": 0,
+        "warnings": []
+      },
+      {
+        "contractor_id": "ctr_ebed88e98ac6",
+        "quoted_amount": "1042500000.00",
+        "currency": "INR",
+        "base_amount": "1042500000.00",
+        "tax_amount": null,
+        "tax_inclusion": "excluded",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": null,
+        "computed_boq_total": "1048000000.00",
+        "arithmetic_discrepancy_count": 3,
+        "budget_deviation": "-157500000.00",
+        "budget_deviation_percent": "-13.12",
+        "leveled_cost": null,
+        "has_unresolved_adjustments": true,
+        "missing_boq_item_count": 0,
+        "warnings": [
+          "Taxes are excluded from quoted total and tax amount is unspecified; grand total cannot be finalized without assuming tax rates."
+        ]
+      },
+      {
+        "contractor_id": "ctr_3d41795d2283",
+        "quoted_amount": "1276000000.00",
+        "currency": "INR",
+        "base_amount": null,
+        "tax_amount": null,
+        "tax_inclusion": "included",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": "1276000000.00",
+        "computed_boq_total": "1276000000.00",
+        "arithmetic_discrepancy_count": 0,
+        "budget_deviation": "76000000.00",
+        "budget_deviation_percent": "6.33",
+        "leveled_cost": "1276000000.00",
+        "has_unresolved_adjustments": false,
+        "missing_boq_item_count": 0,
+        "warnings": []
+      },
+      {
+        "contractor_id": "ctr_afe0d1cc4e5b",
+        "quoted_amount": "1142000000.00",
+        "currency": "INR",
+        "base_amount": "1142000000.00",
+        "tax_amount": null,
+        "tax_inclusion": "excluded",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": null,
+        "computed_boq_total": "1142000000.00",
+        "arithmetic_discrepancy_count": 0,
+        "budget_deviation": "-58000000.00",
+        "budget_deviation_percent": "-4.83",
+        "leveled_cost": null,
+        "has_unresolved_adjustments": true,
+        "missing_boq_item_count": 0,
+        "warnings": [
+          "Taxes are excluded from quoted total and tax amount is unspecified; grand total cannot be finalized without assuming tax rates."
+        ]
+      },
+      {
+        "contractor_id": "ctr_62343464681c",
+        "quoted_amount": "1215000000.00",
+        "currency": "INR",
+        "base_amount": null,
+        "tax_amount": null,
+        "tax_inclusion": "unclear",
+        "discount_amount": null,
+        "additional_charges": null,
+        "grand_total": null,
+        "computed_boq_total": "1215000000.00",
+        "arithmetic_discrepancy_count": 0,
+        "budget_deviation": "15000000.00",
+        "budget_deviation_percent": "1.25",
+        "leveled_cost": null,
+        "has_unresolved_adjustments": true,
+        "missing_boq_item_count": 0,
+        "warnings": [
+          "Tax inclusion status is unclear/unavailable; verify whether GST/taxes are included."
+        ]
+      }
+    ],
+    "risk_summary": {
+      "low": 0,
+      "high": 4,
+      "medium": 4,
+      "informational": 0
+    },
+    "metrics": {
+      "inference_requests": 51,
+      "total_duration_seconds": 2050.5245579999755,
+      "total_load_duration_seconds": 0.2935544,
+      "total_prompt_eval_seconds": 497.9792580000001,
+      "total_eval_seconds": 1244.9254469989999,
+      "total_prompt_tokens": 68962,
+      "total_completion_tokens": 14322,
+      "cache_hits": 0,
+      "failed_requests": 0,
+      "parsed_document_count": 0,
+      "evaluated_contractor_count": 5,
+      "last_call_telemetry": {
+        "model": "qwen3:4b",
+        "eval_seconds": 3.5385,
+        "load_seconds": 0.0045,
+        "wall_seconds": 6.5487,
+        "prompt_tokens": 763,
+        "completion_tokens": 50,
+        "prompt_eval_seconds": 2.9451
+      }
+    },
+    "contractor_evaluations_summary": [
+      {
+        "contractor_id": "ctr_a36d917d63d4",
+        "contractor_name": "Vertex InfraWorks Ltd (Synthetic)",
+        "quoted_amount": "1184000000.00",
+        "computed_boq_total": "1184000000.00",
+        "criteria_count": 11,
+        "scope_count": 0,
+        "equipment_count": 12,
+        "personnel_count": 10,
+        "missing_documents": [],
+        "risk_count": 0
+      },
+      {
+        "contractor_id": "ctr_ebed88e98ac6",
+        "contractor_name": "ApexBuild Engineering Pvt Ltd (Synthetic)",
+        "quoted_amount": "1042500000.00",
+        "computed_boq_total": "1048000000.00",
+        "criteria_count": 11,
+        "scope_count": 0,
+        "equipment_count": 12,
+        "personnel_count": 10,
+        "missing_documents": [],
+        "risk_count": 2
+      },
+      {
+        "contractor_id": "ctr_3d41795d2283",
+        "contractor_name": "Meridian Construction Systems (Synthetic)",
+        "quoted_amount": "1276000000.00",
+        "computed_boq_total": "1276000000.00",
+        "criteria_count": 11,
+        "scope_count": 0,
+        "equipment_count": 12,
+        "personnel_count": 10,
+        "missing_documents": [],
+        "risk_count": 1
+      },
+      {
+        "contractor_id": "ctr_afe0d1cc4e5b",
+        "contractor_name": "TerraSpan Projects LLP (Synthetic)",
+        "quoted_amount": "1142000000.00",
+        "computed_boq_total": "1142000000.00",
+        "criteria_count": 11,
+        "scope_count": 0,
+        "equipment_count": 12,
+        "personnel_count": 10,
+        "missing_documents": [],
+        "risk_count": 2
+      },
+      {
+        "contractor_id": "ctr_62343464681c",
+        "contractor_name": "Crestline Infrastructure Corp (Synthetic)",
+        "quoted_amount": "1215000000.00",
+        "computed_boq_total": "1215000000.00",
+        "criteria_count": 11,
+        "scope_count": 0,
+        "equipment_count": 12,
+        "personnel_count": 10,
+        "missing_documents": [],
+        "risk_count": 3
+      }
+    ]
+  }
+}

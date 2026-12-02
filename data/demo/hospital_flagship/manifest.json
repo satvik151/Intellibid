@@ -1,0 +1,34 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "project_name": "Integrated Multispeciality Hospital & Research Centre, Pune",
+  "authority_name": "Demonstration Infrastructure Development Authority",
+  "tender_ref": "DEMO-HOSP-2026-001",
+  "estimated_budget_inr": "1200000000.00",
+  "employer_boq_item_count": 150,
+  "sbd_page_count": 29,
+  "equipment_count": 12,
+  "personnel_count": 10,
+  "contractors": [
+    "A_vertex_infraworks",
+    "B_apexbuild_engineering",
+    "C_meridian_construction",
+    "D_terraspan_projects",
+    "E_crestline_infrastructure"
+  ],
+  "expected_files": [
+    "boq_expected.json",
+    "eligibility_matrix.json",
+    "evidence_manifest.json",
+    "financial_ground_truth.json",
+    "risk_register_expected.json",
+    "technical_compliance_matrix.json",
+    "tender_expected.json"
+  ],
+  "mini_dataset": {
+    "pages": 6,
+    "boq_items": 12
+  },
+  "scale_25_dataset": {
+    "contractor_count": 25
+  }
+}

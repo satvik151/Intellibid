@@ -1,0 +1,19 @@
+{
+  "synthetic_banner": "SYNTHETIC DATA \u2014 ACADEMIC DEMONSTRATION ONLY",
+  "tender_ref": "DEMO-MINI-2026-001",
+  "boq_item_count": 12,
+  "employer_budget_inr": "100000000.00",
+  "contractors": {
+    "M1_primebuild": {
+      "quoted": "98500000.00",
+      "status": "Compliant / Responsive L1",
+      "duration": 22
+    },
+    "M2_valuecraft": {
+      "quoted_stated": "88500000.00",
+      "computed_true": "89000000.00",
+      "arithmetic_error_item": "1.4 (-500,000.00)",
+      "status": "Excluded Scope & Spec Deviation (M25, Fe500, 60m, Missing ISO, Timeline 28m)"
+    }
+  }
+}
