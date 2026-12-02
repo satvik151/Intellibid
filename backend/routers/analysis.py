@@ -9,7 +9,12 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.database import get_db
-from backend.dependencies import get_app_settings, get_llm_client, get_session_factory
+from backend.dependencies import (
+    get_app_settings,
+    get_llm_client,
+    get_session_factory,
+    get_vector_store,
+)
 from backend.services import analysis_service
 from core.config import Settings
 from core.contracts_v2_eval import (
@@ -25,6 +30,7 @@ from core.contracts_v2_eval import (
     TenderAnalysisRecord,
 )
 from core.llm.base import LLMClient
+from core.matching.vector_store import ContractorVectorStore
 
 router = APIRouter(tags=["analysis"])
 
@@ -118,6 +124,7 @@ def start_project_evaluation(
     settings: Settings = Depends(get_app_settings),
     session_factory: sessionmaker[Session] = Depends(get_session_factory),
     llm_client: LLMClient = Depends(get_llm_client),
+    vector_store: ContractorVectorStore | None = Depends(get_vector_store),
 ) -> AnalysisProgress:
     """Start sequential background evaluation across all contractors in a project."""
     tender_analysis_id = payload.tender_analysis_id if payload else None
@@ -130,6 +137,7 @@ def start_project_evaluation(
         session_factory,
         settings,
         llm_client,
+        vector_store,
     )
     return progress
 
@@ -202,10 +210,11 @@ def retry_contractor(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     llm_client: LLMClient = Depends(get_llm_client),
+    vector_store: ContractorVectorStore | None = Depends(get_vector_store),
 ) -> ContractorEvaluation:
     """Retry evaluation for a single failed or incomplete contractor."""
     return analysis_service.retry_contractor_evaluation(
-        db, analysis_id, contractor_id, settings, llm_client
+        db, analysis_id, contractor_id, settings, llm_client, vector_store=vector_store
     )
 
 

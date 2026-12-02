@@ -1,4 +1,4 @@
-"""Regression tests for binding scope-coverage precedence: Excluded > Partial > Unclear > Included."""
+"""Regression tests for scope precedence: Excluded > Partial > Unclear > Included."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_unrelated_exclusions_do_not_override_relevant_inclusion() -> None:
 
 
 def test_contradictory_pages_and_incomplete_processing_never_return_not_found() -> None:
-    """Verify cross-page contradictions preserve references and incomplete processing avoids Not Found."""
+    """Verify cross-page contradictions preserve refs and incomplete docs avoid Not Found."""
     contradictory = [
         ScopeSignal(
             status="Included",

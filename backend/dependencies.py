@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.database import create_db_engine, create_session_factory
 from core.config import Settings, get_settings
 from core.llm.base import LLMClient, create_llm_client
+from core.matching.embeddings import SentenceTransformerEmbedder
+from core.matching.vector_store import ContractorVectorStore
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -57,3 +59,18 @@ def get_llm_client(request: Request) -> LLMClient:
     if isinstance(cached, LLMClient):
         return cached
     return create_llm_client(get_app_settings(request))
+
+
+def get_vector_store(request: Request) -> ContractorVectorStore | None:
+    """Return project/contractor-isolated FAISS vector store when embeddings are available."""
+    override = getattr(request.app.state, "vector_store", None)
+    if isinstance(override, ContractorVectorStore):
+        return override
+    settings = get_app_settings(request)
+    try:
+        embedder = SentenceTransformerEmbedder(device="cpu", cache_dir=settings.cache_dir)
+        store = ContractorVectorStore(storage_root=settings.storage_root, embedder=embedder)
+        request.app.state.vector_store = store
+        return store
+    except Exception:
+        return None

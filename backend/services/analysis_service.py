@@ -50,6 +50,7 @@ from core.llm.base import (
     LLMUnavailableError,
     LLMValidationError,
 )
+from core.matching.vector_store import ContractorVectorStore
 
 
 def _utcnow() -> datetime:
@@ -225,6 +226,21 @@ def run_tender_analysis(
 def get_latest_tender_analysis(db: Session, project_id: str) -> TenderAnalysisRecord:
     """Fetch the latest tender analysis record for a project."""
     _require_project(db, project_id)
+
+    active_run = db.scalar(
+        select(V2EvaluationRun)
+        .where(
+            V2EvaluationRun.project_id == project_id,
+            V2EvaluationRun.status.in_(["queued", "evaluating"]),
+        )
+        .limit(1)
+    )
+    if active_run is not None:
+        raise AppError(
+            409,
+            "EVALUATION_ALREADY_RUNNING",
+            f"Evaluation run '{active_run.id}' is already in progress for this project.",
+        )
     stmt = (
         select(V2TenderAnalysis)
         .where(V2TenderAnalysis.project_id == project_id)
@@ -449,6 +465,21 @@ def create_evaluation_run(
     """Validate approved criteria and create a queued V2EvaluationRun snapshot."""
     _require_project(db, project_id)
 
+    active_run = db.scalar(
+        select(V2EvaluationRun)
+        .where(
+            V2EvaluationRun.project_id == project_id,
+            V2EvaluationRun.status.in_(["queued", "evaluating"]),
+        )
+        .limit(1)
+    )
+    if active_run is not None:
+        raise AppError(
+            409,
+            "EVALUATION_ALREADY_RUNNING",
+            f"Evaluation run '{active_run.id}' is already in progress for this project.",
+        )
+
     if tender_analysis_id:
         ta_row = db.get(V2TenderAnalysis, tender_analysis_id)
         if ta_row is None or ta_row.project_id != project_id:
@@ -527,51 +558,88 @@ def create_evaluation_run(
     return progress
 
 
-def _evaluate_single_contractor_in_session(
+def _contractor_doc_hashes(docs: list[ParsedDocument]) -> dict[str, str]:
+    """Build deterministic content-hash signature for a contractor's documents."""
+    return {d.document_id: d.content_hash for d in sorted(docs, key=lambda item: item.document_id)}
+
+
+def _find_reusable_contractor_profile(
     db: Session,
-    run_id: str,
     project_id: str,
-    contractor: V2Contractor,
+    contractor_id: str,
+    doc_hashes: dict[str, str],
+    model_name: str,
+) -> ContractorProfile | None:
+    """Reuse prior validated ContractorProfile when docs and model are unchanged."""
+    stmt = (
+        select(V2ContractorEvaluation)
+        .join(V2EvaluationRun, V2ContractorEvaluation.run_id == V2EvaluationRun.id)
+        .where(
+            V2EvaluationRun.project_id == project_id,
+            V2ContractorEvaluation.contractor_id == contractor_id,
+        )
+        .order_by(V2ContractorEvaluation.created_at.desc())
+        .limit(5)
+    )
+    for row in db.scalars(stmt).all():
+        payload = row.evaluation_payload
+        if payload.get("evaluation_status") != "completed":
+            continue
+        meta = payload.get("_cache_meta") or {}
+        if meta.get("doc_hashes") == doc_hashes and meta.get("model") == model_name:
+            try:
+                return ContractorProfile.model_validate(payload["contractor_profile"])
+            except Exception:
+                continue
+    return None
+
+
+def _run_contractor_inference(
+    *,
+    project_id: str,
+    contractor_id: str,
+    contractor_name: str,
+    docs: list[ParsedDocument],
+    cached_profile: ContractorProfile | None,
     tender_summary: TenderSummary,
     settings: Settings,
     llm_client: LLMClient,
+    vector_store: ContractorVectorStore | None,
 ) -> ContractorEvaluation:
-    """Evaluate one contractor using its parsed documents and save immediately."""
-    docs = _load_parsed_docs(
-        db,
-        project_id,
-        doc_types={"tender", "boq", "bid", "supporting"},
-        contractor_id=contractor.id,
-    )
+    """Run extraction + hybrid retrieval evaluation with zero open DB transactions."""
     try:
-        profile = extract_contractor_profile(
-            contractor_id=contractor.id,
-            contractor_name=contractor.name,
+        profile = cached_profile or extract_contractor_profile(
+            contractor_id=contractor_id,
+            contractor_name=contractor_name,
             parsed_docs=docs,
             llm_client=llm_client,
             model=settings.llm_model,
             default_currency=tender_summary.currency,
             context_size=settings.llm_context_size,
         )
-        evaluation = evaluate_contractor(
+        return evaluate_contractor(
             contractor_profile=profile,
             contractor_docs=docs,
             tender_summary=tender_summary,
             llm_client=llm_client,
             model=settings.llm_model,
+            project_id=project_id,
+            vector_store=vector_store,
+            batch_semantic_criteria=True,
+            context_size=settings.llm_context_size,
         )
     except Exception as exc:
         failed_profile = ContractorProfile(
-            contractor_id=contractor.id,
-            contractor_name=contractor.name,
+            contractor_id=contractor_id,
+            contractor_name=contractor_name,
             currency=tender_summary.currency,
             warnings=[str(exc)],
         )
-        evaluation = ContractorEvaluation(
-            contractor_id=contractor.id,
+        return ContractorEvaluation(
+            contractor_id=contractor_id,
             contractor_profile=failed_profile,
             financial_summary=ContractorFinancialSummary(
-                contractor_id=contractor.id,
+                contractor_id=contractor_id,
                 currency=tender_summary.currency,
                 warnings=[str(exc)],
             ),
@@ -580,19 +648,36 @@ def _evaluate_single_contractor_in_session(
             warnings=[str(exc)],
         )
 
+
+def _persist_contractor_evaluation(
+    db: Session,
+    *,
+    run_id: str,
+    contractor_id: str,
+    evaluation: ContractorEvaluation,
+    doc_hashes: dict[str, str],
+    model_name: str,
+    criteria_version: int,
+) -> None:
+    """Persist contractor evaluation and cache metadata in a short DB transaction."""
     existing_row = db.scalar(
         select(V2ContractorEvaluation).where(
             V2ContractorEvaluation.run_id == run_id,
-            V2ContractorEvaluation.contractor_id == contractor.id,
+            V2ContractorEvaluation.contractor_id == contractor_id,
         )
     )
     ev_dict = evaluation.model_dump(mode="json")
+    ev_dict["_cache_meta"] = {
+        "doc_hashes": doc_hashes,
+        "model": model_name,
+        "criteria_version": criteria_version,
+    }
     if existing_row is None:
         db.add(
             V2ContractorEvaluation(
                 id=f"ce_{uuid.uuid4().hex[:12]}",
                 run_id=run_id,
-                contractor_id=contractor.id,
+                contractor_id=contractor_id,
                 evaluation_payload=ev_dict,
                 created_at=_utcnow(),
             )
@@ -600,7 +685,6 @@ def _evaluate_single_contractor_in_session(
     else:
         existing_row.evaluation_payload = ev_dict
     db.commit()
-    return evaluation
 
 
 def _recompute_run_aggregates(db: Session, run_row: V2EvaluationRun) -> None:
@@ -653,14 +737,16 @@ def execute_evaluation_run(
     session_factory: sessionmaker[Session],
     settings: Settings,
     llm_client: LLMClient,
+    vector_store: ContractorVectorStore | None = None,
 ) -> None:
-    """Background worker evaluating each contractor sequentially in independent DB sessions."""
+    """Background worker evaluating each contractor sequentially without long DB locks."""
     with session_factory() as db:
         run_row = db.get(V2EvaluationRun, run_id)
         if run_row is None:
             return
         project_id = run_row.project_id
         payload = dict(run_row.progress_payload)
+        criteria_version = int(payload.get("criteria_version", 1))
         tender_summary = TenderSummary.model_validate(payload["tender_summary"])
         contractor_ids = [
             c.id
@@ -683,30 +769,62 @@ def execute_evaluation_run(
     failed_count = 0
 
     for cid in contractor_ids:
-        with session_factory() as step_db:
-            contractor = step_db.get(V2Contractor, cid)
-            run_row = step_db.get(V2EvaluationRun, run_id)
+        # Phase 1 (short read transaction): load contractor docs & reusable cached profile.
+        with session_factory() as read_db:
+            contractor = read_db.get(V2Contractor, cid)
+            run_row = read_db.get(V2EvaluationRun, run_id)
             if contractor is None or run_row is None:
                 continue
+            contractor_name = contractor.name
+            docs = _load_parsed_docs(
+                read_db,
+                project_id,
+                doc_types={"tender", "boq", "bid", "supporting"},
+                contractor_id=cid,
+            )
+            doc_hashes = _contractor_doc_hashes(docs)
+            cached_profile = _find_reusable_contractor_profile(
+                read_db, project_id, cid, doc_hashes, settings.llm_model
+            )
 
             step_payload = dict(run_row.progress_payload)
             prog = AnalysisProgress.model_validate(step_payload["progress"])
-            prog.current_contractor_id = contractor.id
-            prog.current_contractor_name = contractor.name
+            prog.current_contractor_id = cid
+            prog.current_contractor_name = contractor_name
             prog.updated_at = _utcnow()
             step_payload["progress"] = prog.model_dump(mode="json")
             run_row.progress_payload = step_payload
-            step_db.commit()
+            read_db.commit()
 
-            ev = _evaluate_single_contractor_in_session(
-                step_db, run_id, project_id, contractor, tender_summary, settings, llm_client
+        # Phase 2 (no DB transaction open): FAISS indexing, LLM inference, and deterministic math.
+        ev = _run_contractor_inference(
+            project_id=project_id,
+            contractor_id=cid,
+            contractor_name=contractor_name,
+            docs=docs,
+            cached_profile=cached_profile,
+            tender_summary=tender_summary,
+            settings=settings,
+            llm_client=llm_client,
+            vector_store=vector_store,
+        )
+        if ev.evaluation_status == "completed":
+            completed_count += 1
+        else:
+            failed_count += 1
+
+        # Phase 3 (short write transaction): persist result and update live progress.
+        with session_factory() as write_db:
+            _persist_contractor_evaluation(
+                write_db,
+                run_id=run_id,
+                contractor_id=cid,
+                evaluation=ev,
+                doc_hashes=doc_hashes,
+                model_name=settings.llm_model,
+                criteria_version=criteria_version,
             )
-            if ev.evaluation_status == "completed":
-                completed_count += 1
-            else:
-                failed_count += 1
-
-            run_row = step_db.get(V2EvaluationRun, run_id)
+            run_row = write_db.get(V2EvaluationRun, run_id)
             if run_row is not None:
                 upd_payload = dict(run_row.progress_payload)
                 upd_prog = AnalysisProgress.model_validate(upd_payload["progress"])
@@ -721,7 +839,7 @@ def execute_evaluation_run(
                     "metrics": llm_client.metrics.model_dump(mode="json"),
                 }
                 run_row.progress_payload = upd_payload
-                step_db.commit()
+                write_db.commit()
 
     with session_factory() as final_db:
         final_run = final_db.get(V2EvaluationRun, run_id)
@@ -735,6 +853,8 @@ def retry_contractor_evaluation(
     contractor_id: str,
     settings: Settings,
     llm_client: LLMClient,
+    *,
+    vector_store: ContractorVectorStore | None = None,
 ) -> ContractorEvaluation:
     """Retry a failed or pending contractor within an existing evaluation run."""
     run_row = db.get(V2EvaluationRun, analysis_id)
@@ -749,8 +869,33 @@ def retry_contractor_evaluation(
         )
 
     tender_summary = TenderSummary.model_validate(run_row.progress_payload["tender_summary"])
-    ev = _evaluate_single_contractor_in_session(
-        db, analysis_id, run_row.project_id, contractor, tender_summary, settings, llm_client
+    criteria_version = int(run_row.progress_payload.get("criteria_version", 1))
+    docs = _load_parsed_docs(
+        db,
+        run_row.project_id,
+        doc_types={"tender", "boq", "bid", "supporting"},
+        contractor_id=contractor.id,
+    )
+    doc_hashes = _contractor_doc_hashes(docs)
+    ev = _run_contractor_inference(
+        project_id=run_row.project_id,
+        contractor_id=contractor.id,
+        contractor_name=contractor.name,
+        docs=docs,
+        cached_profile=None,
+        tender_summary=tender_summary,
+        settings=settings,
+        llm_client=llm_client,
+        vector_store=vector_store,
+    )
+    _persist_contractor_evaluation(
+        db,
+        run_id=analysis_id,
+        contractor_id=contractor.id,
+        evaluation=ev,
+        doc_hashes=doc_hashes,
+        model_name=settings.llm_model,
+        criteria_version=criteria_version,
     )
     _recompute_run_aggregates(db, run_row)
     return ev
@@ -890,6 +1035,21 @@ def review_finding(
 def get_project_history(db: Session, project_id: str) -> ProjectHistoryResponse:
     """Return historical tender analyses, evaluation runs, and review events for a project."""
     _require_project(db, project_id)
+
+    active_run = db.scalar(
+        select(V2EvaluationRun)
+        .where(
+            V2EvaluationRun.project_id == project_id,
+            V2EvaluationRun.status.in_(["queued", "evaluating"]),
+        )
+        .limit(1)
+    )
+    if active_run is not None:
+        raise AppError(
+            409,
+            "EVALUATION_ALREADY_RUNNING",
+            f"Evaluation run '{active_run.id}' is already in progress for this project.",
+        )
     ta_rows = db.scalars(
         select(V2TenderAnalysis)
         .where(V2TenderAnalysis.project_id == project_id)

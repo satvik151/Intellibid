@@ -102,7 +102,7 @@ def test_ground_monetary_field_corrects_wrong_llm_value_from_source() -> None:
 
 
 def test_ground_monetary_field_rejects_unsupported_llm_number_and_flags_conflict() -> None:
-    """Verify unsupported LLM numbers without valid source evidence are rejected and conflicts flagged."""
+    """Verify unsupported LLM numbers are rejected and conflicting numbers flagged."""
     doc = ParsedDocument(
         document_id="doc_tender",
         content_hash="h_t",
@@ -138,7 +138,7 @@ def test_ground_monetary_field_rejects_unsupported_llm_number_and_flags_conflict
     assert unsupported.value is None
     assert unsupported.needs_review is True
 
-    # Conflicting values on same page for estimated_budget -> unresolved rather than silently picking one
+    # Conflicting values on same page for estimated_budget -> unresolved.
     conflict_ref = SourceReference(
         document_id="doc_tender",
         filename="tender.pdf",

@@ -243,7 +243,7 @@ def _score_candidate_for_concept(
     cand_start: int,
     cand_end: int,
 ) -> int:
-    """Score proximity of concept keywords around a monetary candidate, rejecting closer other labels."""
+    """Score concept keyword proximity around a candidate, rejecting closer other labels."""
     window_start = max(0, cand_start - 70)
     window_end = min(len(text), cand_end + 30)
     preceding = text[window_start:cand_start].lower()
@@ -334,7 +334,7 @@ def ground_monetary_field(
     parsed_docs: list[ParsedDocument],
     default_currency: str = "INR",
 ) -> NormalizedMoneyValue:
-    """Deterministically normalize and verify an LLM-extracted monetary value against source text."""
+    """Deterministically normalize and verify an LLM monetary value against source text."""
     raw_str = str(raw_model_value).strip() if raw_model_value is not None else None
     valid_refs, ref_warnings = validate_source_references(source_references, parsed_docs)
 
@@ -409,7 +409,7 @@ def ground_monetary_field(
             source_references=valid_refs,
             correction_warnings=[
                 *ref_warnings,
-                f"Conflicting monetary values found for {concept}: {vals_str}. Human review required.",
+                f"Conflicting values found for {concept}: {vals_str}. Human review required.",
             ],
         )
 

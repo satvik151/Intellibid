@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.config import REPO_ROOT, Settings
 
@@ -53,10 +53,16 @@ class InferenceMetrics(BaseModel):
 
     inference_requests: int = 0
     total_duration_seconds: float = 0.0
+    total_load_duration_seconds: float = 0.0
+    total_prompt_eval_seconds: float = 0.0
+    total_eval_seconds: float = 0.0
+    total_prompt_tokens: int = 0
+    total_completion_tokens: int = 0
     cache_hits: int = 0
     failed_requests: int = 0
     parsed_document_count: int = 0
     evaluated_contractor_count: int = 0
+    last_call_telemetry: dict[str, Any] = Field(default_factory=dict)
 
 
 def load_prompt(filename: str, prompts_dir: Path | None = None) -> tuple[str, str]:

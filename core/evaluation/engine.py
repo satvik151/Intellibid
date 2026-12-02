@@ -1,4 +1,4 @@
-"""Hybrid deterministic + local-LLM contractor evaluation and risk engine."""
+"""Hybrid deterministic + retrieval-augmented local-LLM contractor evaluation engine."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from core.contracts_v2_eval import (
     ScopeEvaluationFinding,
     TenderSummary,
 )
+from core.evaluation.evidence_confidence import assess_finding_evidence
 from core.evaluation.scope_precedence import ScopeSignal, resolve_scope_precedence
 from core.extraction.evidence import validate_source_references
 from core.financial.calculations import (
@@ -33,7 +34,9 @@ from core.financial.calculations import (
 )
 from core.llm.base import LLMClient, load_prompt
 from core.matching.boq_matcher import match_boq_items
-from core.parsing.chunking import select_relevant_segments
+from core.matching.embeddings import EmbedderProtocol
+from core.matching.retrieval import HybridRetriever, RetrievedCandidate
+from core.matching.vector_store import ContractorVectorStore
 
 
 class _TechnicalJudgeOutput(BaseModel):
@@ -47,6 +50,24 @@ class _TechnicalJudgeOutput(BaseModel):
     clarification_question: str | None = None
 
 
+class _BatchedCriterionJudgment(BaseModel):
+    """Single item inside a batched technical/commercial LLM judgment response."""
+
+    criterion_id: str
+    observed_value: str | None = None
+    reason: str
+    status: EvaluationStatus
+    evidence: list[SourceReference] = Field(default_factory=list)
+    requires_human_review: bool = False
+    clarification_question: str | None = None
+
+
+class _BatchedTechnicalJudgeOutput(BaseModel):
+    """Batched structured LLM judgments for multiple semantic criteria."""
+
+    judgments: list[_BatchedCriterionJudgment] = Field(default_factory=list)
+
+
 class _ScopeJudgeOutput(BaseModel):
     """Structured LLM scope classification preserving frozen V1 statuses."""
 
@@ -56,11 +77,11 @@ class _ScopeJudgeOutput(BaseModel):
     requires_human_review: bool = False
 
 
-def _format_evidence_excerpt(segments: list[ParsedSegment]) -> str:
-    """Format selected contractor segments with exact document/page/sheet coordinates."""
+def _format_candidate_excerpts(candidates: list[RetrievedCandidate]) -> str:
+    """Format retrieved candidates with locator tags and retrieval/qualification hints."""
     lines: list[str] = []
-    for seg in segments:
-        src = seg.source
+    for cand in candidates:
+        src = cand.source
         if src.page_no is not None:
             loc = f"[doc={src.document_id} file={src.filename} page={src.page_no}]"
         else:
@@ -68,7 +89,12 @@ def _format_evidence_excerpt(segments: list[ParsedSegment]) -> str:
                 f"[doc={src.document_id} file={src.filename} "
                 f"sheet={src.sheet_name} row={src.row_start}]"
             )
-        lines.append(f"{loc} {seg.text}")
+        ind = (
+            f" [indicators={','.join(cand.qualification_indicators)}]"
+            if cand.qualification_indicators
+            else ""
+        )
+        lines.append(f"{loc}{ind} {cand.text}")
     return "\n".join(lines)
 
 
@@ -81,16 +107,22 @@ def _evaluate_numeric_criterion(
     fid = f"find_{uuid.uuid4().hex[:10]}"
     threshold = parse_decimal_amount(criterion.expected_value)
     if threshold is None:
-        return CriterionFinding(
-            finding_id=fid,
-            criterion_id=criterion.criterion_id,
-            contractor_id=profile.contractor_id,
-            category=criterion.category,
-            status="Unavailable",
-            expected_value=criterion.expected_value,
-            observed_value=None,
-            reason="No numeric threshold specified in tender criterion; cannot invent threshold.",
-            requires_human_review=True,
+        return assess_finding_evidence(
+            CriterionFinding(
+                finding_id=fid,
+                criterion_id=criterion.criterion_id,
+                contractor_id=profile.contractor_id,
+                category=criterion.category,
+                status="Unavailable",
+                expected_value=criterion.expected_value,
+                observed_value=None,
+                reason=(
+                    "No numeric threshold specified in tender criterion; "
+                    "cannot invent threshold."
+                ),
+                requires_human_review=True,
+            ),
+            incomplete_processing=incomplete_processing,
         )
 
     title_lower = f"{criterion.title} {criterion.description}".lower()
@@ -125,22 +157,27 @@ def _evaluate_numeric_criterion(
         status: EvaluationStatus = (
             "Requires Review" if incomplete_processing else "Insufficient Evidence"
         )
-        return CriterionFinding(
-            finding_id=fid,
-            criterion_id=criterion.criterion_id,
-            contractor_id=profile.contractor_id,
-            category=criterion.category,
-            status=status,
-            expected_value=str(threshold),
-            observed_value=None,
-            reason=(
-                "Submission processing was incomplete."
-                if incomplete_processing
-                else f"No documented value located for '{criterion.title}'."
+        return assess_finding_evidence(
+            CriterionFinding(
+                finding_id=fid,
+                criterion_id=criterion.criterion_id,
+                contractor_id=profile.contractor_id,
+                category=criterion.category,
+                status=status,
+                expected_value=str(threshold),
+                observed_value=None,
+                reason=(
+                    "Submission processing was incomplete."
+                    if incomplete_processing
+                    else f"No documented value located for '{criterion.title}'."
+                ),
+                evidence=evidence,
+                requires_human_review=True,
+                clarification_question=(
+                    f"Please provide documented evidence for '{criterion.title}'."
+                ),
             ),
-            evidence=evidence,
-            requires_human_review=True,
-            clarification_question=f"Please provide documented evidence for '{criterion.title}'.",
+            incomplete_processing=incomplete_processing,
         )
 
     op = criterion.comparison_operator or "minimum"
@@ -152,48 +189,59 @@ def _evaluate_numeric_criterion(
     elif op == "equal":
         meets = observed_val == threshold
     else:
-        return CriterionFinding(
-            finding_id=fid,
-            criterion_id=criterion.criterion_id,
-            contractor_id=profile.contractor_id,
-            category=criterion.category,
-            status="Requires Review",
-            expected_value=str(threshold),
-            observed_value=observed_str,
-            reason=f"Operator '{op}' requires human verification.",
-            evidence=evidence,
-            requires_human_review=True,
+        return assess_finding_evidence(
+            CriterionFinding(
+                finding_id=fid,
+                criterion_id=criterion.criterion_id,
+                contractor_id=profile.contractor_id,
+                category=criterion.category,
+                status="Requires Review",
+                expected_value=str(threshold),
+                observed_value=observed_str,
+                reason=f"Operator '{op}' requires human verification.",
+                evidence=evidence,
+                requires_human_review=True,
+            ),
+            incomplete_processing=incomplete_processing,
         )
 
     if meets:
-        return CriterionFinding(
+        return assess_finding_evidence(
+            CriterionFinding(
+                finding_id=fid,
+                criterion_id=criterion.criterion_id,
+                contractor_id=profile.contractor_id,
+                category=criterion.category,
+                status="Meets Requirement",
+                expected_value=str(threshold),
+                observed_value=observed_str,
+                reason=f"Documented value ({observed_str}) satisfies threshold ({threshold}).",
+                evidence=evidence,
+                requires_human_review=False,
+            ),
+            has_deterministic_rule_agreement=True,
+            incomplete_processing=incomplete_processing,
+        )
+
+    return assess_finding_evidence(
+        CriterionFinding(
             finding_id=fid,
             criterion_id=criterion.criterion_id,
             contractor_id=profile.contractor_id,
             category=criterion.category,
-            status="Meets Requirement",
+            status="Deviation",
             expected_value=str(threshold),
             observed_value=observed_str,
-            reason=f"Documented value ({observed_str}) satisfies threshold ({threshold}).",
+            reason=f"Documented value ({observed_str}) does not meet required ({threshold}).",
             evidence=evidence,
-            requires_human_review=False,
-        )
-
-    return CriterionFinding(
-        finding_id=fid,
-        criterion_id=criterion.criterion_id,
-        contractor_id=profile.contractor_id,
-        category=criterion.category,
-        status="Deviation",
-        expected_value=str(threshold),
-        observed_value=observed_str,
-        reason=f"Documented value ({observed_str}) does not meet required ({threshold}).",
-        evidence=evidence,
-        requires_human_review=True,
-        clarification_question=(
-            f"Submitted value ({observed_str}) differs from required '{criterion.title}' "
-            f"({threshold}); please clarify."
+            requires_human_review=True,
+            clarification_question=(
+                f"Submitted value ({observed_str}) differs from required '{criterion.title}' "
+                f"({threshold}); please clarify."
+            ),
         ),
+        has_deterministic_rule_agreement=True,
+        incomplete_processing=incomplete_processing,
     )
 
 
@@ -211,33 +259,41 @@ def _evaluate_document_presence(
     for doc_name in profile.supplied_documents:
         low_doc = doc_name.lower()
         if target in low_doc or (keywords and all(kw in low_doc for kw in keywords)):
-            return CriterionFinding(
-                finding_id=fid,
-                criterion_id=criterion.criterion_id,
-                contractor_id=profile.contractor_id,
-                category=criterion.category,
-                status="Meets Requirement",
-                expected_value=criterion.expected_value or criterion.title,
-                observed_value=doc_name,
-                reason=f"Supplied document list references '{doc_name}'.",
-                evidence=list(profile.source_references[:2]),
-                requires_human_review=False,
+            return assess_finding_evidence(
+                CriterionFinding(
+                    finding_id=fid,
+                    criterion_id=criterion.criterion_id,
+                    contractor_id=profile.contractor_id,
+                    category=criterion.category,
+                    status="Meets Requirement",
+                    expected_value=criterion.expected_value or criterion.title,
+                    observed_value=doc_name,
+                    reason=f"Supplied document list references '{doc_name}'.",
+                    evidence=list(profile.source_references[:2]),
+                    requires_human_review=False,
+                ),
+                has_deterministic_rule_agreement=True,
+                incomplete_processing=incomplete_processing,
             )
 
     for seg in all_segments:
         low_seg = seg.text.lower()
         if keywords and all(kw in low_seg for kw in keywords):
-            return CriterionFinding(
-                finding_id=fid,
-                criterion_id=criterion.criterion_id,
-                contractor_id=profile.contractor_id,
-                category=criterion.category,
-                status="Meets Requirement",
-                expected_value=criterion.expected_value or criterion.title,
-                observed_value="Referenced in submission text",
-                reason=f"Submission references '{criterion.title}'.",
-                evidence=[seg.source],
-                requires_human_review=True,
+            return assess_finding_evidence(
+                CriterionFinding(
+                    finding_id=fid,
+                    criterion_id=criterion.criterion_id,
+                    contractor_id=profile.contractor_id,
+                    category=criterion.category,
+                    status="Meets Requirement",
+                    expected_value=criterion.expected_value or criterion.title,
+                    observed_value="Referenced in submission text",
+                    reason=f"Submission references '{criterion.title}'.",
+                    evidence=[seg.source],
+                    requires_human_review=True,
+                ),
+                has_deterministic_rule_agreement=True,
+                incomplete_processing=incomplete_processing,
             )
 
     reason = (
@@ -248,19 +304,22 @@ def _evaluate_document_presence(
             "Missing file does not prove absence of underlying qualification."
         )
     )
-    return CriterionFinding(
-        finding_id=fid,
-        criterion_id=criterion.criterion_id,
-        contractor_id=profile.contractor_id,
-        category=criterion.category,
-        status="Requires Review" if incomplete_processing else "Insufficient Evidence",
-        expected_value=criterion.expected_value or criterion.title,
-        observed_value=None,
-        reason=reason,
-        evidence=[],
-        rule_flags=["MISSING_MANDATORY_DOCUMENT"] if criterion.mandatory else [],
-        requires_human_review=True,
-        clarification_question=f"Please submit '{criterion.title}' for verification.",
+    return assess_finding_evidence(
+        CriterionFinding(
+            finding_id=fid,
+            criterion_id=criterion.criterion_id,
+            contractor_id=profile.contractor_id,
+            category=criterion.category,
+            status="Requires Review" if incomplete_processing else "Insufficient Evidence",
+            expected_value=criterion.expected_value or criterion.title,
+            observed_value=None,
+            reason=reason,
+            evidence=[],
+            rule_flags=["MISSING_MANDATORY_DOCUMENT"] if criterion.mandatory else [],
+            requires_human_review=True,
+            clarification_question=f"Please submit '{criterion.title}' for verification.",
+        ),
+        incomplete_processing=incomplete_processing,
     )
 
 
@@ -285,8 +344,14 @@ def evaluate_contractor(
     tender_summary: TenderSummary,
     llm_client: LLMClient,
     model: str,
+    project_id: str | None = None,
+    vector_store: ContractorVectorStore | None = None,
+    embedder: EmbedderProtocol | None = None,
+    retrieval_top_k: int = 5,
+    batch_semantic_criteria: bool = False,
+    context_size: int = 8192,
 ) -> ContractorEvaluation:
-    """Evaluate a single contractor against approved tender criteria using hybrid logic."""
+    """Evaluate a contractor using isolated FAISS/hybrid retrieval + deterministic rules."""
     system_prompt, prompt_version = load_prompt("technical_judge_v2.md")
     all_segments = [seg for doc in contractor_docs for seg in doc.text_segments]
     incomplete_processing = any(
@@ -299,16 +364,87 @@ def evaluate_contractor(
             "missing items are flagged as Requires Review rather than Not Found."
         )
 
+    effective_project_id = project_id or "default_project"
+    effective_embedder = embedder or (vector_store.embedder if vector_store is not None else None)
+    retriever = HybridRetriever(vector_store=vector_store)
+
     criterion_findings: list[CriterionFinding] = []
     scope_findings: list[ScopeEvaluationFinding] = []
+    pending_tech_criteria: list[tuple[EvaluationCriterion, list[RetrievedCandidate]]] = []
 
     active_criteria = [c for c in tender_summary.criteria if c.review_status != "removed"]
+    non_scope_semantic_count = sum(
+        1
+        for crit in active_criteria
+        if all_segments
+        and crit.criterion_type
+        not in {"numeric", "duration", "document_presence", "scope_requirement"}
+        and crit.category not in {"timeline", "documentation", "scope"}
+    )
+    should_batch_tech = batch_semantic_criteria and non_scope_semantic_count > 1
+
+    def _to_tech_finding(
+        crit: EvaluationCriterion,
+        judged_item: _TechnicalJudgeOutput,
+    ) -> CriterionFinding:
+        """Convert validated technical LLM judgment into an evidence-checked finding."""
+        valid_ev, ev_warnings = validate_source_references(judged_item.evidence, contractor_docs)
+        warnings.extend(ev_warnings)
+        final_status: EvaluationStatus = judged_item.status
+        needs_review = judged_item.requires_human_review
+        if judged_item.evidence and not valid_ev:
+            final_status = "Requires Review"
+            needs_review = True
+        if final_status in {"Deviation", "Requires Review"}:
+            needs_review = True
+        return assess_finding_evidence(
+            CriterionFinding(
+                finding_id=f"find_{uuid.uuid4().hex[:10]}",
+                criterion_id=crit.criterion_id,
+                contractor_id=contractor_profile.contractor_id,
+                category=crit.category,
+                status=final_status,
+                expected_value=crit.expected_value,
+                observed_value=judged_item.observed_value,
+                reason=judged_item.reason,
+                evidence=valid_ev,
+                requires_human_review=needs_review,
+                clarification_question=judged_item.clarification_question,
+                confidence=None,
+            ),
+            incomplete_processing=incomplete_processing,
+        )
+
+    def _evaluate_single_tech(
+        crit: EvaluationCriterion,
+        cands: list[RetrievedCandidate],
+    ) -> CriterionFinding:
+        """Evaluate one non-scope technical/commercial criterion with retrieved excerpts."""
+        cand_excerpts = _format_candidate_excerpts(cands)
+        expected_line = f"Expected Value: {crit.expected_value}\n" if crit.expected_value else ""
+        user_prompt = (
+            f"Criterion ({crit.category}): {crit.title}\n"
+            f"Description: {crit.description}\n"
+            f"{expected_line}"
+            f"Contractor Excerpts:\n{cand_excerpts}"
+        )
+        judged_tech = llm_client.complete_json(
+            system=system_prompt,
+            user=user_prompt,
+            schema=_TechnicalJudgeOutput,
+            model=model,
+            temperature=0.0,
+            prompt_version=prompt_version,
+            schema_version="technical_judge_v2",
+            extra_cache_key=f"{contractor_profile.contractor_id}:{crit.criterion_id}",
+        )
+        return _to_tech_finding(crit, judged_tech)
+
     for criterion in active_criteria:
         if criterion.criterion_type == "numeric":
-            finding = _evaluate_numeric_criterion(
-                criterion, contractor_profile, incomplete_processing
+            criterion_findings.append(
+                _evaluate_numeric_criterion(criterion, contractor_profile, incomplete_processing)
             )
-            criterion_findings.append(finding)
             continue
 
         if criterion.criterion_type == "duration" or criterion.category == "timeline":
@@ -327,33 +463,38 @@ def evaluate_contractor(
             status_val: EvaluationStatus = cmp["status"]
             if incomplete_processing and status_val == "Insufficient Evidence":
                 status_val = "Requires Review"
+            finding = CriterionFinding(
+                finding_id=f"find_{uuid.uuid4().hex[:10]}",
+                criterion_id=criterion.criterion_id,
+                contractor_id=contractor_profile.contractor_id,
+                category=criterion.category,
+                status=status_val,
+                expected_value=f"{req_val:g} {req_unit}" if req_val and req_unit else None,
+                observed_value=(
+                    f"{contractor_profile.proposed_duration:g} "
+                    f"{contractor_profile.proposed_duration_unit}"
+                    if contractor_profile.proposed_duration is not None
+                    and contractor_profile.proposed_duration_unit
+                    else None
+                ),
+                reason=cmp["reason"],
+                evidence=list(
+                    contractor_profile.field_evidence.get(
+                        "proposed_duration", contractor_profile.source_references[:2]
+                    )
+                ),
+                requires_human_review=bool(cmp["requires_human_review"]),
+                clarification_question=(
+                    "Please confirm proposed completion timeline and milestones."
+                    if cmp["requires_human_review"]
+                    else None
+                ),
+            )
             criterion_findings.append(
-                CriterionFinding(
-                    finding_id=f"find_{uuid.uuid4().hex[:10]}",
-                    criterion_id=criterion.criterion_id,
-                    contractor_id=contractor_profile.contractor_id,
-                    category=criterion.category,
-                    status=status_val,
-                    expected_value=f"{req_val:g} {req_unit}" if req_val and req_unit else None,
-                    observed_value=(
-                        f"{contractor_profile.proposed_duration:g} "
-                        f"{contractor_profile.proposed_duration_unit}"
-                        if contractor_profile.proposed_duration is not None
-                        and contractor_profile.proposed_duration_unit
-                        else None
-                    ),
-                    reason=cmp["reason"],
-                    evidence=list(
-                        contractor_profile.field_evidence.get(
-                            "proposed_duration", contractor_profile.source_references[:2]
-                        )
-                    ),
-                    requires_human_review=bool(cmp["requires_human_review"]),
-                    clarification_question=(
-                        "Please confirm proposed completion timeline and milestones."
-                        if cmp["requires_human_review"]
-                        else None
-                    ),
+                assess_finding_evidence(
+                    finding,
+                    has_deterministic_rule_agreement=True,
+                    incomplete_processing=incomplete_processing,
                 )
             )
             continue
@@ -366,44 +507,51 @@ def evaluate_contractor(
             )
             continue
 
-        # Scope or complex/technical/commercial/experience evaluation via relevant segments + LLM.
         if not all_segments:
             if criterion.criterion_type == "scope_requirement" or criterion.category == "scope":
-                scope_status: FrozenScopeStatus = (
-                    "Unclear" if incomplete_processing else "Not Found"
+                resolved_empty = resolve_scope_precedence(
+                    [], incomplete_processing=incomplete_processing
                 )
                 scope_findings.append(
                     ScopeEvaluationFinding(
                         finding_id=f"scope_{uuid.uuid4().hex[:10]}",
                         criterion_id=criterion.criterion_id,
                         contractor_id=contractor_profile.contractor_id,
-                        status=scope_status,
-                        reason=(
-                            "Submission could not be parsed cleanly."
-                            if incomplete_processing
-                            else "No usable text in contractor submission."
-                        ),
+                        status=resolved_empty.status,
+                        reason=resolved_empty.reason,
+                        rule_flags=resolved_empty.rule_flags,
                         requires_human_review=True,
                     )
                 )
             criterion_findings.append(
-                CriterionFinding(
-                    finding_id=f"find_{uuid.uuid4().hex[:10]}",
-                    criterion_id=criterion.criterion_id,
-                    contractor_id=contractor_profile.contractor_id,
-                    category=criterion.category,
-                    status="Requires Review" if incomplete_processing else "Insufficient Evidence",
-                    expected_value=criterion.expected_value,
-                    observed_value=None,
-                    reason="No parsed submission text available for evaluation.",
-                    requires_human_review=True,
+                assess_finding_evidence(
+                    CriterionFinding(
+                        finding_id=f"find_{uuid.uuid4().hex[:10]}",
+                        criterion_id=criterion.criterion_id,
+                        contractor_id=contractor_profile.contractor_id,
+                        category=criterion.category,
+                        status="Requires Review"
+                        if incomplete_processing
+                        else "Insufficient Evidence",
+                        expected_value=criterion.expected_value,
+                        observed_value=None,
+                        reason="No parsed submission text available for evaluation.",
+                        requires_human_review=True,
+                    ),
+                    incomplete_processing=incomplete_processing,
                 )
             )
             continue
 
         query = f"{criterion.title} {criterion.description} {criterion.expected_value or ''}"
-        relevant = select_relevant_segments(all_segments, query, top_k=10)
-        excerpts = _format_evidence_excerpt(relevant)
+        candidates = retriever.retrieve(
+            project_id=effective_project_id,
+            contractor_id=contractor_profile.contractor_id,
+            docs=contractor_docs,
+            query=query,
+            top_k=retrieval_top_k,
+        )
+        excerpts = _format_candidate_excerpts(candidates)
 
         if criterion.criterion_type == "scope_requirement" or criterion.category == "scope":
             user_prompt = (
@@ -453,72 +601,90 @@ def evaluate_contractor(
                 )
             )
             criterion_findings.append(
-                CriterionFinding(
-                    finding_id=f"find_{uuid.uuid4().hex[:10]}",
-                    criterion_id=criterion.criterion_id,
-                    contractor_id=contractor_profile.contractor_id,
-                    category=criterion.category,
-                    status=_map_scope_to_v2_status(final_scope_status, incomplete_processing),
-                    expected_value=criterion.expected_value or criterion.title,
-                    observed_value=final_scope_status,
-                    reason=judged.reason,
-                    evidence=valid_ev,
-                    requires_human_review=judged.requires_human_review
-                    or final_scope_status != "Included",
+                assess_finding_evidence(
+                    CriterionFinding(
+                        finding_id=f"find_{uuid.uuid4().hex[:10]}",
+                        criterion_id=criterion.criterion_id,
+                        contractor_id=contractor_profile.contractor_id,
+                        category=criterion.category,
+                        status=_map_scope_to_v2_status(final_scope_status, incomplete_processing),
+                        expected_value=criterion.expected_value or criterion.title,
+                        observed_value=final_scope_status,
+                        reason=resolved_scope.reason,
+                        evidence=resolved_scope.evidence,
+                        requires_human_review=judged.requires_human_review
+                        or final_scope_status != "Included",
+                    ),
+                    incomplete_processing=incomplete_processing,
                 )
             )
+        elif should_batch_tech:
+            pending_tech_criteria.append((criterion, candidates))
         else:
-            expected_line = (
-                f"Expected Value: {criterion.expected_value}\n" if criterion.expected_value else ""
-            )
-            user_prompt = (
-                f"Criterion ({criterion.category}): {criterion.title}\n"
-                f"Description: {criterion.description}\n"
-                f"{expected_line}"
-                f"Contractor Excerpts:\n{excerpts}"
-            )
-            judged_tech = llm_client.complete_json(
-                system=system_prompt,
-                user=user_prompt,
-                schema=_TechnicalJudgeOutput,
-                model=model,
-                temperature=0.0,
-                prompt_version=prompt_version,
-                schema_version="technical_judge_v2",
-                extra_cache_key=f"{contractor_profile.contractor_id}:{criterion.criterion_id}",
-            )
-            valid_ev, ev_warnings = validate_source_references(
-                judged_tech.evidence, contractor_docs
-            )
-            warnings.extend(ev_warnings)
+            criterion_findings.append(_evaluate_single_tech(criterion, candidates))
 
-            final_status: EvaluationStatus = judged_tech.status
-            needs_review = judged_tech.requires_human_review
-            if judged_tech.evidence and not valid_ev:
-                final_status = "Requires Review"
-                needs_review = True
-            if final_status in {"Deviation", "Requires Review"}:
-                needs_review = True
-
-            criterion_findings.append(
-                CriterionFinding(
-                    finding_id=f"find_{uuid.uuid4().hex[:10]}",
-                    criterion_id=criterion.criterion_id,
-                    contractor_id=contractor_profile.contractor_id,
-                    category=criterion.category,
-                    status=final_status,
-                    expected_value=criterion.expected_value,
-                    observed_value=judged_tech.observed_value,
-                    reason=judged_tech.reason,
-                    evidence=valid_ev,
-                    requires_human_review=needs_review,
-                    clarification_question=judged_tech.clarification_question,
-                    confidence=None,
+    # Evaluate remaining semantic technical/commercial criteria in one batch when multiple exist.
+    if pending_tech_criteria:
+        batched_handled = False
+        combined_blocks: list[str] = []
+        for crit, cands in pending_tech_criteria:
+            exp = f" (Expected: {crit.expected_value})" if crit.expected_value else ""
+            combined_blocks.append(
+                f"--- CRITERION {crit.criterion_id} ({crit.category}): {crit.title}{exp}\n"
+                f"Description: {crit.description}\n"
+                f"Excerpts:\n{_format_candidate_excerpts(cands)}"
+            )
+        batch_prompt = (
+            "Evaluate each listed criterion independently and return one judgment per "
+            "criterion_id.\n\n" + "\n\n".join(combined_blocks)
+        )
+        # Only batch when safely inside ~55% of context budget.
+        if (len(batch_prompt) // 3) < max(512, int(context_size * 0.55)):
+            try:
+                batch_out = llm_client.complete_json(
+                    system=system_prompt,
+                    user=batch_prompt,
+                    schema=_BatchedTechnicalJudgeOutput,
+                    model=model,
+                    temperature=0.0,
+                    prompt_version=prompt_version,
+                    schema_version="technical_judge_batch_v2",
+                    extra_cache_key=(
+                        f"{contractor_profile.contractor_id}:batch:"
+                        f"{','.join(c.criterion_id for c, _ in pending_tech_criteria)}"
+                    ),
                 )
-            )
+                by_cid = {j.criterion_id: j for j in batch_out.judgments}
+                if all(c.criterion_id in by_cid for c, _ in pending_tech_criteria):
+                    batched_handled = True
+                    for crit, _ in pending_tech_criteria:
+                        j = by_cid[crit.criterion_id]
+                        criterion_findings.append(
+                            _to_tech_finding(
+                                crit,
+                                _TechnicalJudgeOutput(
+                                    status=j.status,
+                                    observed_value=j.observed_value,
+                                    reason=j.reason,
+                                    evidence=j.evidence,
+                                    requires_human_review=j.requires_human_review,
+                                    clarification_question=j.clarification_question,
+                                ),
+                            )
+                        )
+            except Exception:
+                batched_handled = False
 
-    # Deterministic BOQ & Financial Summary
-    boq_rows = match_boq_items(tender_summary.boq_items, contractor_profile.boq_items)
+        if not batched_handled:
+            for crit, cands in pending_tech_criteria:
+                criterion_findings.append(_evaluate_single_tech(crit, cands))
+
+    # Deterministic specification-aware BOQ & Financial Summary
+    boq_rows = match_boq_items(
+        tender_summary.boq_items,
+        contractor_profile.boq_items,
+        embedder=effective_embedder,
+    )
     computed_boq_total: Decimal | None = None
     row_totals = [
         r.computed_amount or r.submitted_amount
@@ -577,7 +743,6 @@ def evaluate_contractor(
         warnings=list(tax_info["warnings"]),
     )
 
-    # Mandatory summary & deterministic Risks / Clarifications
     mandatory_summary = MandatoryCriteriaSummary()
     active_map = {c.criterion_id: c for c in active_criteria}
     risks: list[RiskFinding] = []

@@ -246,7 +246,6 @@ class OllamaClient(LLMClient):
                     and "think" in response.text.lower()
                 ):
                     include_think = False
-                    # Retry immediately without unsupported model-specific 'think' option.
                     payload.pop("think", None)
                     response = self._http_client.post(
                         "/api/chat",
@@ -305,7 +304,27 @@ class OllamaClient(LLMClient):
                         f"attempts: {exc}"
                     ) from exc
 
-                self.metrics.total_duration_seconds += time.perf_counter() - start_time
+                wall_s = time.perf_counter() - start_time
+                self.metrics.total_duration_seconds += wall_s
+                load_s = float(body.get("load_duration", 0) or 0) / 1e9
+                prompt_eval_s = float(body.get("prompt_eval_duration", 0) or 0) / 1e9
+                eval_s = float(body.get("eval_duration", 0) or 0) / 1e9
+                prompt_toks = int(body.get("prompt_eval_count", 0) or 0)
+                eval_toks = int(body.get("eval_count", 0) or 0)
+                self.metrics.total_load_duration_seconds += load_s
+                self.metrics.total_prompt_eval_seconds += prompt_eval_s
+                self.metrics.total_eval_seconds += eval_s
+                self.metrics.total_prompt_tokens += prompt_toks
+                self.metrics.total_completion_tokens += eval_toks
+                self.metrics.last_call_telemetry = {
+                    "model": target_model,
+                    "wall_seconds": round(wall_s, 4),
+                    "load_seconds": round(load_s, 4),
+                    "prompt_eval_seconds": round(prompt_eval_s, 4),
+                    "eval_seconds": round(eval_s, 4),
+                    "prompt_tokens": prompt_toks,
+                    "completion_tokens": eval_toks,
+                }
                 self.cache.set(
                     cache_key,
                     validated,
