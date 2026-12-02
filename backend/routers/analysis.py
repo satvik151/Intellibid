@@ -235,3 +235,23 @@ def get_project_history(
 ) -> ProjectHistoryResponse:
     """Return historical tender analyses, evaluation runs, and human review events."""
     return analysis_service.get_project_history(db, project_id)
+
+
+@router.get("/api/v2/projects/{project_id}/stages")
+def get_project_stages(
+    project_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return stage-gate status and restricted financial document lock state."""
+    return analysis_service.get_stage_status(db, project_id)
+
+
+@router.post("/api/v2/projects/{project_id}/stages/unlock-financial")
+def unlock_financial_stage(
+    project_id: str,
+    payload: dict[str, Any],
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, Any]:
+    """Authorize transition from technical evaluation to financial bid opening (workflow gate)."""
+    return analysis_service.unlock_financial_stage(db, project_id, payload, settings)

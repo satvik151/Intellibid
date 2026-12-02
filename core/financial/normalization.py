@@ -67,7 +67,9 @@ _MULTIPLIERS: dict[str, Decimal] = {
 
 _UNFORMATTED_RE = re.compile(r"^[-+]?\d+(?:\.\d+)?$")
 _INTL_GROUPED_RE = re.compile(r"^[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$")
-_INDIAN_GROUPED_RE = re.compile(r"^[-+]?\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?$")
+_INDIAN_GROUPED_RE = re.compile(
+    r"^[-+]?(?:\d{1,2},\d{2}(?:,\d{2})*,\d{3}|\d{1,2},\d{3}|\d{1,5}(?:,\d{2}){2,},\d{3})(?:\.\d+)?$"
+)
 
 # Matches optional currency prefix, number token (grouped or ungrouped), and optional scale word.
 _MONETARY_CANDIDATE_RE = re.compile(

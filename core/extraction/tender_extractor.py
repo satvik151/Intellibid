@@ -17,6 +17,7 @@ from core.contracts_v2_eval import (
 )
 from core.extraction.boq_extractor import extract_boq_items_from_documents
 from core.extraction.evidence import validate_source_references
+from core.extraction.tender_rules import enrich_tender_summary_with_rules
 from core.financial.normalization import ground_monetary_field, normalize_monetary_text
 from core.llm.base import LLMClient, load_prompt
 from core.parsing.chunking import build_context_chunks
@@ -319,6 +320,7 @@ def extract_tender_summary(
         source_references=summary_refs,
         review_status="draft",
     )
+    tender_summary = enrich_tender_summary_with_rules(tender_summary, parsed_docs)
     metadata = {
         "prompt_version": prompt_version,
         "model": model,

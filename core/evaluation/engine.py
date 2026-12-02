@@ -17,12 +17,20 @@ from core.contracts_v2_eval import (
     CriterionFinding,
     EvaluationCriterion,
     EvaluationStatus,
+    FormulaEvaluationResult,
     MandatoryCriteriaSummary,
     RiskFinding,
     ScopeEvaluationFinding,
     TenderSummary,
 )
+from core.evaluation.conditions import (
+    evaluate_condition_tree,
+    evaluate_equipment_requirements,
+    evaluate_personnel_requirements,
+    three_way_to_v2_status,
+)
 from core.evaluation.evidence_confidence import assess_finding_evidence
+from core.evaluation.formulas import evaluate_formula_spec
 from core.evaluation.scope_precedence import ScopeSignal, resolve_scope_precedence
 from core.evaluation.spec_evaluator import evaluate_specification_criterion
 from core.extraction.evidence import validate_source_references
@@ -442,6 +450,32 @@ def evaluate_contractor(
         return _to_tech_finding(crit, judged_tech)
 
     for criterion in active_criteria:
+        if criterion.condition_tree is not None:
+            cond_status, cond_reason = evaluate_condition_tree(
+                criterion.condition_tree, contractor_profile
+            )
+            criterion_findings.append(
+                assess_finding_evidence(
+                    CriterionFinding(
+                        finding_id=f"find_{uuid.uuid4().hex[:10]}",
+                        criterion_id=criterion.criterion_id,
+                        contractor_id=contractor_profile.contractor_id,
+                        category=criterion.category,
+                        status=three_way_to_v2_status(
+                            cond_status, incomplete_processing=incomplete_processing
+                        ),
+                        expected_value=criterion.expected_value,
+                        observed_value=cond_status,
+                        reason=cond_reason,
+                        evidence=list(contractor_profile.source_references[:2]),
+                        requires_human_review=(cond_status != "Supported"),
+                    ),
+                    has_deterministic_rule_agreement=True,
+                    incomplete_processing=incomplete_processing,
+                )
+            )
+            continue
+
         if criterion.criterion_type == "numeric":
             criterion_findings.append(
                 _evaluate_numeric_criterion(criterion, contractor_profile, incomplete_processing)
@@ -700,10 +734,15 @@ def evaluate_contractor(
                 criterion_findings.append(_evaluate_single_tech(crit, cands))
 
     # Deterministic specification-aware BOQ & Financial Summary
+    approved_deemed = any(
+        r.rule_type == "deemed_included_blank_rate" and r.approved
+        for r in tender_summary.pricing_rules
+    )
     boq_rows = match_boq_items(
         tender_summary.boq_items,
         contractor_profile.boq_items,
         embedder=effective_embedder,
+        approved_deemed_included=approved_deemed,
     )
     computed_boq_total: Decimal | None = None
     row_totals = [
@@ -880,6 +919,23 @@ def evaluate_contractor(
             )
         )
 
+    eq_findings = evaluate_equipment_requirements(
+        tender_summary.equipment_requirements, contractor_profile, all_segments
+    )
+    pers_findings = evaluate_personnel_requirements(
+        tender_summary.personnel_requirements, contractor_profile, all_segments
+    )
+    formula_results: list[FormulaEvaluationResult] = []
+    for fspec in tender_summary.formulas:
+        if fspec.review_status in {"approved", "modified", "manual"}:
+            formula_results.append(
+                evaluate_formula_spec(
+                    fspec,
+                    inputs={},
+                    threshold=tender_summary.estimated_budget,
+                )
+            )
+
     return ContractorEvaluation(
         contractor_id=contractor_profile.contractor_id,
         contractor_profile=contractor_profile,
@@ -887,6 +943,9 @@ def evaluate_contractor(
         scope_findings=scope_findings,
         financial_summary=fin_summary,
         boq_comparison=boq_rows,
+        formula_results=formula_results,
+        equipment_findings=eq_findings,
+        personnel_findings=pers_findings,
         risks=risks,
         clarification_questions=list(dict.fromkeys(clarifications)),
         evaluation_status="completed",

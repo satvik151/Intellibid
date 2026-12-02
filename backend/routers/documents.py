@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.dependencies import get_app_settings
 from backend.errors import AppError
-from backend.models import Project, V2Contractor, V2ParsedDocument, V2UploadedDocument
+from backend.models import (
+    Project,
+    V2Contractor,
+    V2ParsedDocument,
+    V2StageLock,
+    V2UploadedDocument,
+)
 from backend.services.storage import (
     adapt_cached_parsed_document,
     compute_sha256,
@@ -23,13 +29,42 @@ from backend.services.storage import (
     validate_upload_bytes,
 )
 from core.config import Settings
-from core.contracts_v2 import DocumentMetadata, DocumentType, ParsedDocument
+from core.contracts_v2 import DocumentMetadata, DocumentType, ParsedDocument, WorkbookSummary
+from core.contracts_v2_eval import BOQItem
+from core.extraction.boq_extractor import extract_boq_items_from_documents
 from core.parsing.document_parser import parse_document
 
 router = APIRouter(tags=["documents"])
 
 
-def _to_document_metadata(doc: V2UploadedDocument) -> DocumentMetadata:
+def _is_doc_stage_locked(db: Session, doc: V2UploadedDocument) -> bool:
+    """Return True if document is restricted to the financial stage and not yet unlocked."""
+    lock = db.get(V2StageLock, doc.project_id)
+    if lock is None or lock.financial_stage_unlocked:
+        return False
+    restricted = set(lock.stage_payload.get("restricted_document_ids", []))
+    return doc.id in restricted
+
+
+def _assert_document_unlocked(db: Session, doc: V2UploadedDocument) -> None:
+    """Reject access to restricted financial bids prior to authorized stage unlock."""
+    if _is_doc_stage_locked(db, doc):
+        raise AppError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FINANCIAL_STAGE_LOCKED",
+            message=(
+                "Financial submission is locked pending authorized completion of "
+                "technical evaluation stage."
+            ),
+        )
+
+
+def _to_document_metadata(
+    doc: V2UploadedDocument,
+    *,
+    parsed_doc: ParsedDocument | None = None,
+    stage_restricted: bool = False,
+) -> DocumentMetadata:
     """Map V2UploadedDocument ORM record to DocumentMetadata contract."""
     return DocumentMetadata(
         document_id=doc.id,
@@ -44,6 +79,10 @@ def _to_document_metadata(doc: V2UploadedDocument) -> DocumentMetadata:
         page_count=doc.page_count,
         error_message=doc.error_message,
         created_at=doc.created_at,
+        detected_format=parsed_doc.detected_format if parsed_doc else None,
+        document_role=parsed_doc.document_role if parsed_doc else None,
+        workbook_summary=parsed_doc.workbook_summary if parsed_doc else None,
+        stage_restricted=stage_restricted,
     )
 
 
@@ -171,7 +210,7 @@ def _process_and_persist_document(
 
     db.commit()
     db.refresh(doc)
-    return _to_document_metadata(doc)
+    return _to_document_metadata(doc, parsed_doc=parsed_doc, stage_restricted=False)
 
 
 @router.post(
@@ -184,6 +223,7 @@ async def upload_document(
     file: UploadFile = File(...),
     document_type: DocumentType = Form(...),
     contractor_id: str | None = Form(default=None),
+    stage_restricted: bool = Form(default=False),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> DocumentMetadata:
@@ -245,6 +285,29 @@ async def upload_document(
         updated_at=now,
     )
     db.add(doc_record)
+
+    if stage_restricted:
+        lock = db.get(V2StageLock, project_id)
+        if lock is None:
+            lock = V2StageLock(
+                project_id=project_id,
+                current_stage="technical_review",
+                financial_stage_unlocked=False,
+                stage_payload={"restricted_document_ids": [doc_id]},
+            )
+            db.add(lock)
+        elif not lock.financial_stage_unlocked:
+            restricted = list(lock.stage_payload.get("restricted_document_ids", []))
+            if doc_id not in restricted:
+                restricted.append(doc_id)
+            lock.stage_payload = {**lock.stage_payload, "restricted_document_ids": restricted}
+        db.commit()
+        db.refresh(doc_record)
+        return _to_document_metadata(
+            doc_record,
+            stage_restricted=(lock is None or not lock.financial_stage_unlocked),
+        )
+
     db.commit()
     db.refresh(doc_record)
 
@@ -285,6 +348,7 @@ def download_document_content(
 ) -> FileResponse:
     """Serve the original uploaded document bytes for a valid stored record."""
     doc = _require_document(db, document_id)
+    _assert_document_unlocked(db, doc)
     abs_path = resolve_safe_storage_path(settings.storage_root, doc.storage_path)
     if not abs_path.is_file():
         raise AppError(
@@ -305,7 +369,8 @@ def get_parsed_document(
     db: Session = Depends(get_db),
 ) -> ParsedDocument:
     """Return the persisted ParsedDocument JSON for an uploaded document."""
-    _require_document(db, document_id)
+    doc = _require_document(db, document_id)
+    _assert_document_unlocked(db, doc)
     parsed = db.scalar(select(V2ParsedDocument).where(V2ParsedDocument.document_id == document_id))
     if parsed is None:
         raise AppError(
@@ -316,6 +381,52 @@ def get_parsed_document(
     return ParsedDocument.model_validate(parsed.parsed_payload)
 
 
+@router.get("/api/v2/documents/{document_id}/workbook", response_model=WorkbookSummary)
+def get_document_workbook_summary(
+    document_id: str,
+    db: Session = Depends(get_db),
+) -> WorkbookSummary:
+    """Return structural workbook metadata for an Excel/BOQ upload."""
+    doc = _require_document(db, document_id)
+    _assert_document_unlocked(db, doc)
+    parsed = db.scalar(select(V2ParsedDocument).where(V2ParsedDocument.document_id == document_id))
+    if parsed is None:
+        raise AppError(404, "PARSED_DOCUMENT_NOT_FOUND", f"No parsed output for '{document_id}'.")
+    pd_doc = ParsedDocument.model_validate(parsed.parsed_payload)
+    if pd_doc.workbook_summary is None:
+        raise AppError(400, "NOT_A_WORKBOOK", f"Document '{document_id}' has no workbook summary.")
+    return pd_doc.workbook_summary
+
+
+@router.get("/api/v2/documents/{document_id}/boq")
+def get_document_boq_paginated(
+    document_id: str,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    row_class: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Return paginated BOQ items for large workbooks without loading huge overviews."""
+    doc = _require_document(db, document_id)
+    _assert_document_unlocked(db, doc)
+    parsed = db.scalar(select(V2ParsedDocument).where(V2ParsedDocument.document_id == document_id))
+    if parsed is None:
+        raise AppError(404, "PARSED_DOCUMENT_NOT_FOUND", f"No parsed output for '{document_id}'.")
+    pd_doc = ParsedDocument.model_validate(parsed.parsed_payload)
+    items, _ = extract_boq_items_from_documents([pd_doc])
+    if row_class:
+        items = [i for i in items if i.row_classification == row_class]
+    total = len(items)
+    sliced: list[BOQItem] = items[offset : offset + limit]
+    return {
+        "document_id": document_id,
+        "offset": offset,
+        "limit": limit,
+        "total_items": total,
+        "items": [i.model_dump(mode="json") for i in sliced],
+    }
+
+
 @router.post("/api/v2/documents/{document_id}/process", response_model=DocumentMetadata)
 def reprocess_document(
     document_id: str,
@@ -324,4 +435,5 @@ def reprocess_document(
 ) -> DocumentMetadata:
     """Re-run document parsing (e.g., to retry a failed or needs_ocr document)."""
     doc = _require_document(db, document_id)
+    _assert_document_unlocked(db, doc)
     return _process_and_persist_document(db, doc, settings, use_cache=False)

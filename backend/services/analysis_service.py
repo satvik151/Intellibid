@@ -18,9 +18,11 @@ from backend.models import (
     V2EvaluationRun,
     V2ParsedDocument,
     V2ReviewEvent,
+    V2StageLock,
     V2TenderAnalysis,
     V2UploadedDocument,
 )
+from backend.services.storage import resolve_safe_storage_path, save_parsed_artifact
 from core.config import Settings
 from core.contracts_v2 import ParsedDocument
 from core.contracts_v2_eval import (
@@ -51,10 +53,27 @@ from core.llm.base import (
     LLMValidationError,
 )
 from core.matching.vector_store import ContractorVectorStore
+from core.parsing.document_parser import parse_document
 
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def _detect_embedding_backend(vector_store: ContractorVectorStore | None) -> str:
+    """Identify the active local embedding runtime backend accurately."""
+    if vector_store is None:
+        return "unconfigured"
+    emb = vector_store.embedder
+    mdl = getattr(emb, "_model", None)
+    mdl_cls = type(mdl).__name__ if mdl is not None else type(emb).__name__
+    if "Onnx" in mdl_cls:
+        return "onnxruntime"
+    if "Fake" in type(emb).__name__:
+        return "fake_test_embedder"
+    if mdl is not None:
+        return "sentence_transformers"
+    return type(emb).__name__
 
 
 def _map_llm_error(exc: LLMError) -> AppError:
@@ -99,8 +118,17 @@ def _load_parsed_docs(
     else:
         stmt = stmt.where(V2UploadedDocument.contractor_id == contractor_id)
 
+    lock = db.get(V2StageLock, project_id)
+    locked_ids = (
+        set(lock.stage_payload.get("restricted_document_ids", []))
+        if lock is not None and not lock.financial_stage_unlocked
+        else set()
+    )
+
     results: list[ParsedDocument] = []
     for up_doc, parsed_row in db.execute(stmt).all():
+        if up_doc.id in locked_ids:
+            continue
         if parsed_row is not None:
             results.append(ParsedDocument.model_validate(parsed_row.parsed_payload))
         else:
@@ -836,6 +864,7 @@ def execute_evaluation_run(
                 upd_payload["progress"] = upd_prog.model_dump(mode="json")
                 upd_payload["model_metadata"] = {
                     **dict(upd_payload.get("model_metadata", {})),
+                    "embedding_backend": _detect_embedding_backend(vector_store),
                     "metrics": llm_client.metrics.model_dump(mode="json"),
                 }
                 run_row.progress_payload = upd_payload
@@ -1118,3 +1147,116 @@ def recover_interrupted_runs(session_factory: sessionmaker[Session]) -> None:
             run_row.status = new_status
             run_row.progress_payload = payload
         db.commit()
+
+
+def get_stage_status(db: Session, project_id: str) -> dict[str, Any]:
+    """Return current application workflow stage gate & restricted financial doc IDs."""
+    _require_project(db, project_id)
+    lock = db.get(V2StageLock, project_id)
+    if lock is None:
+        return {
+            "project_id": project_id,
+            "current_stage": "technical_review",
+            "financial_stage_unlocked": False,
+            "restricted_document_ids": [],
+            "gate_notice": (
+                "Application workflow gate only; does not establish legal tender custody."
+            ),
+        }
+    return {
+        "project_id": project_id,
+        "current_stage": lock.current_stage,
+        "financial_stage_unlocked": lock.financial_stage_unlocked,
+        "restricted_document_ids": list(lock.stage_payload.get("restricted_document_ids", [])),
+        "gate_notice": ("Application workflow gate only; does not establish legal tender custody."),
+    }
+
+
+def unlock_financial_stage(
+    db: Session,
+    project_id: str,
+    payload: dict[str, Any],
+    settings: Settings,
+) -> dict[str, Any]:
+    """Authorize financial stage unlocking, parse locked bids, and log an audit event."""
+    _require_project(db, project_id)
+    confirmed = bool(payload.get("technical_responsiveness_confirmed"))
+    notes = str(payload.get("reviewer_notes") or "").strip()
+    if not confirmed or not notes:
+        raise AppError(
+            400,
+            "STAGE_AUTHORIZATION_REQUIRED",
+            "Unlocking the financial stage requires technical_responsiveness_confirmed=true "
+            "and non-empty reviewer_notes.",
+        )
+
+    lock = db.get(V2StageLock, project_id)
+    if lock is None:
+        lock = V2StageLock(
+            project_id=project_id,
+            current_stage="financial_unlocked",
+            financial_stage_unlocked=True,
+            stage_payload={"restricted_document_ids": [], "reviewer_notes": notes},
+        )
+        db.add(lock)
+    else:
+        lock.current_stage = "financial_unlocked"
+        lock.financial_stage_unlocked = True
+        lock.stage_payload = {**lock.stage_payload, "reviewer_notes": notes}
+
+    restricted_ids = list(lock.stage_payload.get("restricted_document_ids", []))
+    for doc_id in restricted_ids:
+        up_doc = db.get(V2UploadedDocument, doc_id)
+        if up_doc is None:
+            continue
+        abs_path = resolve_safe_storage_path(settings.storage_root, up_doc.storage_path)
+        if not abs_path.is_file():
+            continue
+        outcome = parse_document(
+            file_path=abs_path,
+            document_id=up_doc.id,
+            filename=up_doc.original_filename,
+            content_hash=up_doc.content_hash,
+            ocr_available=settings.ocr_available,
+            tesseract_cmd=settings.tesseract_cmd,
+            max_spreadsheet_rows=settings.max_spreadsheet_rows,
+            max_spreadsheet_cells=settings.max_spreadsheet_cells,
+        )
+        parsed_doc = outcome.parsed_document
+        save_parsed_artifact(settings.storage_root, up_doc.project_id, up_doc.id, parsed_doc)
+        now = _utcnow()
+        existing = db.scalar(
+            select(V2ParsedDocument).where(V2ParsedDocument.document_id == up_doc.id)
+        )
+        if existing is None:
+            db.add(
+                V2ParsedDocument(
+                    id=f"prs_{uuid.uuid4().hex[:12]}",
+                    document_id=up_doc.id,
+                    content_hash=up_doc.content_hash,
+                    parser_version=parsed_doc.parser_version,
+                    processing_status=parsed_doc.processing_status,
+                    parsed_payload=parsed_doc.model_dump(mode="json"),
+                    warnings=list(parsed_doc.warnings),
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+        up_doc.processing_status = parsed_doc.processing_status
+        up_doc.page_count = outcome.page_count
+        up_doc.updated_at = now
+
+    db.add(
+        V2ReviewEvent(
+            id=f"rev_{uuid.uuid4().hex[:12]}",
+            project_id=project_id,
+            event_type="financial_stage_unlocked",
+            event_payload={
+                "reviewer_notes": notes,
+                "unlocked_document_ids": restricted_ids,
+            },
+            created_at=_utcnow(),
+        )
+    )
+    db.commit()
+    return get_stage_status(db, project_id)

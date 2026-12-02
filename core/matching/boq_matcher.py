@@ -80,10 +80,19 @@ def match_boq_items(
     description_threshold: float = 0.45,
     embedder: EmbedderProtocol | None = None,
     semantic_threshold: float = 0.65,
+    approved_deemed_included: bool = False,
 ) -> list[BOQComparisonRow]:
     """Match contractor BOQ items against tender BOQ items with specification awareness."""
-    work_tender = [item for item in tender_items if not item.is_summary_row]
-    work_contractor = [item for item in contractor_items if not item.is_summary_row]
+    work_tender = [
+        item
+        for item in tender_items
+        if not item.is_summary_row and item.row_classification == "work_item"
+    ]
+    work_contractor = [
+        item
+        for item in contractor_items
+        if not item.is_summary_row and item.row_classification == "work_item"
+    ]
 
     tender_num_counts = Counter(
         _normalize_item_number(item.item_number)
@@ -208,10 +217,20 @@ def match_boq_items(
             continue
 
         used_contractor_ids.add(matched.boq_item_id)
+        if _token_jaccard(t_item.description, matched.description) < 0.45:
+            flags.append("MODIFIED_DESCRIPTION")
+            needs_review = True
         compatible_units = are_units_compatible(t_item.unit, matched.unit)
         if t_item.unit and matched.unit and not compatible_units:
             flags.append("INCOMPATIBLE_UNITS")
             needs_review = True
+
+        if matched.is_blank_rate and matched.estimated_rate is None and not matched.is_zero_rate:
+            if approved_deemed_included:
+                flags.append("DEEMED_INCLUDED")
+            else:
+                flags.append("BLANK_RATE_REQUIRES_CLARIFICATION")
+                needs_review = True
 
         computed_amt, arith_diff, is_arith_disc = check_line_amount(
             matched.quantity, matched.estimated_rate, matched.estimated_amount
