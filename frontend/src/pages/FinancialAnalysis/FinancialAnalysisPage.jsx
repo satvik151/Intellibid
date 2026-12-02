@@ -54,10 +54,16 @@ export function FinancialAnalysisPage() {
       name: nameByCid[f.contractor_id] || f.contractor_id,
       quotedNum: f.quoted_amount !== null && f.quoted_amount !== undefined ? Number(f.quoted_amount) : null,
       leveledNum: f.leveled_cost !== null && f.leveled_cost !== undefined ? Number(f.leveled_cost) : null,
+      deviationPct:
+        f.budget_deviation_percent !== null && f.budget_deviation_percent !== undefined
+          ? Number(f.budget_deviation_percent)
+          : null,
       quotedExact: formatMoney(f.quoted_amount, currency),
       leveledExact: formatMoney(f.leveled_cost, currency),
       taxInclusion: f.tax_inclusion,
     }));
+
+  const deviationChartData = chartData.filter((d) => d.deviationPct !== null && !openBudgetConflict);
 
   return (
     <div>
@@ -157,6 +163,26 @@ export function FinancialAnalysisPage() {
                     )}
                     <Bar dataKey="quotedNum" name="Quoted Total" fill="#2563EB" radius={[2, 2, 0, 0]} />
                     <Bar dataKey="leveledNum" name="Leveled / Comparable" fill="#14233D" radius={[2, 2, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          )}
+
+          {deviationChartData.length > 0 && (
+            <Card
+              title="Budget Variance Percentage vs. Authoritative Estimate"
+              subtitle="Positive values indicate above-budget quotes; negative values indicate below-estimate quotes (%)"
+            >
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={deviationChartData} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} />
+                    <YAxis tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                    <Tooltip formatter={(val) => [`${val}%`, 'Budget Variance']} />
+                    <ReferenceLine y={0} stroke="#0F172A" />
+                    <Bar dataKey="deviationPct" name="Budget Deviation (%)" fill="#B45309" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

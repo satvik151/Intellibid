@@ -13,12 +13,25 @@ import { CriteriaReviewPage } from './pages/CriteriaReview/CriteriaReviewPage';
 import { ContractorsPage } from './pages/Contractors/ContractorsPage';
 import { StageAuthorizationPage } from './pages/Stages/StageAuthorizationPage';
 import { EvaluationHubPage } from './pages/Evaluation/EvaluationHubPage';
-import { TechnicalCompliancePage } from './pages/TechnicalCompliance/TechnicalCompliancePage';
-import { EligibilityDocsPage } from './pages/Eligibility/EligibilityDocsPage';
 import { CommercialTermsPage } from './pages/CommercialTerms/CommercialTermsPage';
-import { RiskRegisterPage } from './pages/Risks/RiskRegisterPage';
 import { HistoryPage } from './pages/History/HistoryPage';
 import { SystemStatusPage } from './pages/System/SystemStatusPage';
+
+const TechnicalCompliancePage = lazy(() =>
+  import('./pages/TechnicalCompliance/TechnicalCompliancePage').then((m) => ({
+    default: m.TechnicalCompliancePage,
+  }))
+);
+const EligibilityDocsPage = lazy(() =>
+  import('./pages/Eligibility/EligibilityDocsPage').then((m) => ({
+    default: m.EligibilityDocsPage,
+  }))
+);
+const RiskRegisterPage = lazy(() =>
+  import('./pages/Risks/RiskRegisterPage').then((m) => ({
+    default: m.RiskRegisterPage,
+  }))
+);
 
 const FinancialAnalysisPage = lazy(() =>
   import('./pages/FinancialAnalysis/FinancialAnalysisPage').then((m) => ({
@@ -93,8 +106,22 @@ export function AppRoutes() {
             </LazyRoute>
           }
         />
-        <Route path="projects/:projectId/technical" element={<TechnicalCompliancePage />} />
-        <Route path="projects/:projectId/eligibility" element={<EligibilityDocsPage />} />
+        <Route
+          path="projects/:projectId/technical"
+          element={
+            <LazyRoute>
+              <TechnicalCompliancePage />
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="projects/:projectId/eligibility"
+          element={
+            <LazyRoute>
+              <EligibilityDocsPage />
+            </LazyRoute>
+          }
+        />
         <Route
           path="projects/:projectId/timeline"
           element={
@@ -104,7 +131,14 @@ export function AppRoutes() {
           }
         />
         <Route path="projects/:projectId/commercial" element={<CommercialTermsPage />} />
-        <Route path="projects/:projectId/risks" element={<RiskRegisterPage />} />
+        <Route
+          path="projects/:projectId/risks"
+          element={
+            <LazyRoute>
+              <RiskRegisterPage />
+            </LazyRoute>
+          }
+        />
         <Route
           path="projects/:projectId/reports"
           element={

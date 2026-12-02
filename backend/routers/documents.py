@@ -539,6 +539,17 @@ def import_real_world_hospital_sample(
                 f"Real-world tender source file '{filename}' is not present locally.",
             )
         content = src.read_bytes()
+        file_hash = compute_sha256(content)
+        existing_same = db.scalar(
+            select(V2UploadedDocument).where(
+                V2UploadedDocument.project_id == project_id,
+                V2UploadedDocument.content_hash == file_hash,
+                V2UploadedDocument.document_type == doc_type,
+            )
+        )
+        if existing_same is not None:
+            imported.append(_document_metadata_with_context(db, existing_same))
+            continue
         existing_bytes = (
             db.scalar(
                 select(func.coalesce(func.sum(V2UploadedDocument.size_bytes), 0)).where(

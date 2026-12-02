@@ -406,6 +406,11 @@ def approve_tender_analysis(db: Session, analysis_id: str) -> TenderAnalysisReco
     for crit in summary.criteria:
         if crit.review_status == "draft":
             crit.review_status = "approved"
+    for fspec in summary.formulas:
+        if fspec.review_status == "draft":
+            fspec.review_status = "approved"
+    for prule in summary.pricing_rules:
+        prule.approved = True
     summary.review_status = "approved"
 
     now = _utcnow()

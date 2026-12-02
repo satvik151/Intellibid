@@ -93,6 +93,18 @@ def extract_tender_summary(
     max_chunks: int | None = None,
 ) -> tuple[TenderSummary, dict[str, Any]]:
     """Extract TenderSummary and dynamic criteria from tender and BOQ documents only."""
+    # Deduplicate identical uploaded tender documents by content_hash before chunking/rules
+    unique_docs: list[ParsedDocument] = []
+    seen_hashes: set[str] = set()
+    for doc in parsed_docs:
+        key = f"{doc.content_hash}:{doc.document_role or ''}"
+        if doc.content_hash and key in seen_hashes:
+            continue
+        if doc.content_hash:
+            seen_hashes.add(key)
+        unique_docs.append(doc)
+    parsed_docs = unique_docs
+
     # BOQ spreadsheet rows are extracted deterministically via extract_boq_items_from_documents;
     # keep only narrative/PDF text and workbook metadata banners for LLM criterion extraction.
     llm_docs: list[ParsedDocument] = []
@@ -111,7 +123,7 @@ def extract_tender_summary(
         llm_docs,
         context_size=context_size,
         max_chunks=max_chunks,
-        max_chunk_chars=3200,
+        max_chunk_chars=2400,
     )
 
     warnings: list[str] = list(plan.warnings)
@@ -144,6 +156,41 @@ def extract_tender_summary(
     summary_refs: list[SourceReference] = []
 
     processed_chunks = [c for c in plan.chunks if c.chunk_id in set(plan.processed_chunk_ids)]
+    if max_chunks is None and len(processed_chunks) > 6:
+        _signals = (
+            "notice inviting",
+            "estimated cost",
+            "earnest money",
+            "turnover",
+            "bid capacity",
+            "similar work",
+            "completion period",
+            "time for completion",
+            "qualification",
+            "evaluation criteria",
+            "submission",
+            "technical specification",
+            "two bid",
+        )
+
+        def _chunk_score(chk: Any) -> tuple[int, int]:
+            low = chk.text.lower()
+            hits = sum(2 if kw in low else 0 for kw in _signals)
+            if "........" in low:
+                hits -= 4
+            # Slight bonus for early NIT/ITB pages
+            early = 1 if chk.page_numbers and min(chk.page_numbers) <= 35 else 0
+            return (hits + early, -(min(chk.page_numbers) if chk.page_numbers else 999))
+
+        ranked = sorted(processed_chunks, key=_chunk_score, reverse=True)[:3]
+        ranked_ids = {c.chunk_id for c in ranked}
+        skipped_count = len(processed_chunks) - len(ranked)
+        processed_chunks = [c for c in processed_chunks if c.chunk_id in ranked_ids]
+        warnings.append(
+            f"Prioritized {len(processed_chunks)} high-signal tender sections for LLM extraction "
+            f"({skipped_count} secondary boilerplate chunks skipped; "
+            "deterministic rules scanned all pages)."
+        )
     for chunk in processed_chunks:
         user_prompt = (
             f"Project Category (context only, do NOT invent criteria from category): "

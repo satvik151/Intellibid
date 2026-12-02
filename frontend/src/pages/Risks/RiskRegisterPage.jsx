@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, Copy, Printer } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { StackedStatusChart } from '../../components/charts/StackedStatusChart';
 import {
   Card,
   EmptyState,
@@ -124,6 +125,27 @@ export function RiskRegisterPage() {
         />
       ) : (
         <div className="space-y-4">
+          <StackedStatusChart
+            title="Contractor Risk Priority Distribution"
+            subtitle="Severity reflects procurement review priority, not failure probability"
+            data={evals.map((ev) => {
+              const cr = ev.risks || [];
+              return {
+                name: ev.contractor_profile?.contractor_name || ev.contractor_id,
+                high: cr.filter((r) => r.severity === 'high').length,
+                medium: cr.filter((r) => r.severity === 'medium').length,
+                low: cr.filter((r) => r.severity === 'low').length,
+                informational: cr.filter((r) => r.severity === 'informational').length,
+              };
+            })}
+            series={[
+              { key: 'high', label: 'High Priority', color: '#B91C1C' },
+              { key: 'medium', label: 'Medium', color: '#B45309' },
+              { key: 'low', label: 'Low', color: '#2563EB' },
+              { key: 'informational', label: 'Informational', color: '#64748B' },
+            ]}
+          />
+
           <Card
             title={`Contractor Risk Register (${filteredRisks.length})`}
             actions={

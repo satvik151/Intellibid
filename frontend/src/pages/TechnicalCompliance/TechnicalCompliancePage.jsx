@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { StackedStatusChart } from '../../components/charts/StackedStatusChart';
 import {
   Card,
   EmptyState,
@@ -76,6 +77,27 @@ export function TechnicalCompliancePage() {
           <NoticeBanner tone="info" title="Scope Precedence & Confidence Governance">
             Binding precedence order: <strong>{FROZEN_SCOPE_PRECEDENCE.join(' > ')}</strong>. Relevant text is never labeled <strong>Not Found</strong>. Uncalibrated V2 model confidence remains explicitly marked <strong>Uncalibrated</strong> rather than displaying a synthetic percentage.
           </NoticeBanner>
+
+          <StackedStatusChart
+            title="Contractor Compliance Outcomes Across All Evaluated Bidders"
+            subtitle="Counts derived from backend criterion findings per contractor"
+            data={contractorEvals.map((ev) => {
+              const allF = ev.criterion_findings || [];
+              return {
+                name: ev.contractor_profile?.contractor_name || ev.contractor_id,
+                meets: allF.filter((f) => f.status === 'Meets Requirement').length,
+                deviation: allF.filter((f) => f.status === 'Deviation').length,
+                insufficient: allF.filter((f) => f.status === 'Insufficient Evidence').length,
+                review: allF.filter((f) => f.status === 'Requires Review').length,
+              };
+            })}
+            series={[
+              { key: 'meets', label: 'Meets Requirement', color: '#15803D' },
+              { key: 'deviation', label: 'Deviation', color: '#B91C1C' },
+              { key: 'insufficient', label: 'Insufficient Evidence', color: '#7C3AED' },
+              { key: 'review', label: 'Requires Review', color: '#B45309' },
+            ]}
+          />
 
           <Card title="Technical & Criterion Compliance Findings" actions={
             <div className="flex flex-wrap gap-2 text-xs">

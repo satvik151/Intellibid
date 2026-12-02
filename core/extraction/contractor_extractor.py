@@ -78,7 +78,29 @@ def extract_contractor_profile(
     boq_items, boq_warnings = extract_boq_items_from_documents(parsed_docs)
     warnings.extend(boq_warnings)
 
-    plan = build_context_chunks(parsed_docs, context_size=context_size)
+    # Exclude bulk BOQ work-item/heading spreadsheet rows from LLM prompts (already parsed
+    # deterministically above), while keeping metadata banners, totals, notes, and non-BOQ sheets.
+    llm_docs: list[ParsedDocument] = []
+    for doc in parsed_docs:
+        kept_segs = []
+        for seg in doc.text_segments:
+            if seg.kind != "spreadsheet_row":
+                kept_segs.append(seg)
+                continue
+            meta = seg.metadata if isinstance(seg.metadata, dict) else {}
+            row_band = str(meta.get("row_band", "")).lower()
+            row_cls = str(meta.get("row_classification", "")).lower()
+            sheet_l = str(seg.source.sheet_name or "").lower()
+            if (
+                row_band == "metadata"
+                or row_cls in {"metadata", "grand_total", "subtotal", "note"}
+                or any(k in sheet_l for k in ("summary", "equip", "plant", "person", "staff"))
+            ):
+                kept_segs.append(seg)
+        if kept_segs:
+            llm_docs.append(doc.model_copy(update={"text_segments": kept_segs}))
+
+    plan = build_context_chunks(llm_docs, context_size=context_size, max_chunk_chars=3200)
     warnings.extend(plan.warnings)
 
     profile = ContractorProfile(
@@ -96,6 +118,43 @@ def extract_contractor_profile(
         return profile
 
     processed = [c for c in plan.chunks if c.chunk_id in set(plan.processed_chunk_ids)]
+    if len(processed) > 6:
+        _signals = (
+            "quoted",
+            "total amount",
+            "turnover",
+            "completion",
+            "duration",
+            "warranty",
+            "defect",
+            "payment",
+            "tax",
+            "gst",
+            "excluded",
+            "similar project",
+            "experience",
+            "certificate",
+            "register",
+            "bid security",
+        )
+
+        def _score_ctr_chunk(chk: Any) -> int:
+            low = chk.text.lower()
+            score = sum(2 for kw in _signals if kw in low)
+            if any(
+                k in chk.filename.lower()
+                for k in ("summary", "financial", "commercial", "experience")
+            ):
+                score += 3
+            return score
+
+        ranked_ids = {c.chunk_id for c in sorted(processed, key=_score_ctr_chunk, reverse=True)[:4]}
+        skipped = len(processed) - len(ranked_ids)
+        processed = [c for c in processed if c.chunk_id in ranked_ids]
+        warnings.append(
+            f"Prioritized {len(processed)} high-signal contractor chunks "
+            f"({skipped} secondary chunks skipped from LLM extraction)."
+        )
     for chunk in processed:
         user_prompt = (
             f"Contractor ID: {contractor_id}\n"

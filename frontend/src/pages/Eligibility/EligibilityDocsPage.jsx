@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { ConditionTree } from '../../components/evaluation/ConditionTree';
 import { FormulaPanel } from '../../components/evaluation/FormulaPanel';
+import { StackedStatusChart } from '../../components/charts/StackedStatusChart';
 import {
   Card,
   EmptyState,
@@ -66,6 +67,30 @@ export function EligibilityDocsPage() {
         />
       ) : (
         <div className="space-y-4">
+          <StackedStatusChart
+            title="Resource & Documentation Readiness Comparison"
+            subtitle="Equipment, key personnel, and mandatory documentation outcomes per contractor"
+            data={contractorEvals.map((ev) => {
+              const allF = [
+                ...(ev.equipment_findings || []),
+                ...(ev.personnel_findings || []),
+                ...(ev.criterion_findings || []).filter((f) => f.category === 'documentation'),
+              ];
+              return {
+                name: ev.contractor_profile?.contractor_name || ev.contractor_id,
+                meets: allF.filter((f) => f.status === 'Meets Requirement').length,
+                deviation: allF.filter((f) => f.status === 'Deviation').length,
+                insufficient: allF.filter(
+                  (f) => f.status === 'Insufficient Evidence' || f.status === 'Unavailable'
+                ).length,
+              };
+            })}
+            series={[
+              { key: 'meets', label: 'Compliant', color: '#15803D' },
+              { key: 'deviation', label: 'Shortfall / Deviation', color: '#B91C1C' },
+              { key: 'insufficient', label: 'Missing / Unresolved', color: '#7C3AED' },
+            ]}
+          />
           <div className="flex flex-wrap gap-1 border-b border-[#E2E8F0] pb-2">
             {[
               { id: 'docs', label: `Documentation (${docFindings.length})` },

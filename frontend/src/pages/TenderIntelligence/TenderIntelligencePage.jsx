@@ -317,9 +317,9 @@ export function TenderIntelligencePage() {
                           <div>
                             <div className="mb-1 font-medium text-[#0F172A]">Candidate Values Observed:</div>
                             <div className="flex flex-wrap gap-2">
-                              {conf.values.map((val) => (
+                              {conf.values.map((val, valIdx) => (
                                 <label
-                                  key={val}
+                                  key={`${val}-${valIdx}`}
                                   className={`flex items-center gap-1.5 rounded border px-2.5 py-1 cursor-pointer ${
                                     draft.selectedValue === val
                                       ? 'border-[#2563EB] bg-blue-50 text-[#172554]'
