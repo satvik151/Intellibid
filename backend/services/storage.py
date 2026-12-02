@@ -3,21 +3,21 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import os
 import re
-import zipfile
 from pathlib import Path
 
 from backend.errors import AppError
 from core.config import Settings
 from core.contracts_v2 import ParsedDocument, ParsedSegment, SourceReference
+from core.parsing.document_parser import detect_document_signature
 
 _SAFE_CHAR_RE = re.compile(r"[^A-Za-z0-9._ -]+")
 
 MEDIA_TYPES_BY_EXT: dict[str, str] = {
     ".pdf": "application/pdf",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xls": "application/vnd.ms-excel",
     ".csv": "text/csv",
 }
 
@@ -95,42 +95,13 @@ def validate_upload_bytes(
 
 def _validate_content_signature(ext: str, content: bytes) -> None:
     """Verify binary signatures or text decodability match the declared extension."""
-    if ext == ".pdf":
-        if not content.lstrip()[:16].startswith(b"%PDF-"):
-            raise AppError(
-                status_code=400,
-                code="INVALID_DOCUMENT",
-                message="File content does not match a valid PDF header.",
-            )
-    elif ext == ".xlsx":
-        if not content.startswith(b"PK\x03\x04") and not content.startswith(b"PK\x05\x06"):
-            raise AppError(
-                status_code=400,
-                code="INVALID_DOCUMENT",
-                message="File content does not match a valid XLSX archive.",
-            )
-        try:
-            with zipfile.ZipFile(io.BytesIO(content)) as zf:
-                names = set(zf.namelist())
-                if "[Content_Types].xml" not in names:
-                    raise AppError(
-                        status_code=400,
-                        code="INVALID_DOCUMENT",
-                        message="Archive is missing required XLSX workbook metadata.",
-                    )
-        except zipfile.BadZipFile as exc:
-            raise AppError(
-                status_code=400,
-                code="INVALID_DOCUMENT",
-                message="Uploaded XLSX file is corrupted or unreadable.",
-            ) from exc
-    elif ext == ".csv":
-        if b"\x00" in content:
-            raise AppError(
-                status_code=400,
-                code="INVALID_DOCUMENT",
-                message="CSV upload contains binary null bytes and is invalid.",
-            )
+    check = detect_document_signature(content, ext)
+    if not check.ok:
+        raise AppError(
+            status_code=400,
+            code="INVALID_DOCUMENT",
+            message=check.error_message or f"File content does not match declared '{ext}' format.",
+        )
 
 
 def resolve_safe_storage_path(storage_root: Path, relative_path: str) -> Path:

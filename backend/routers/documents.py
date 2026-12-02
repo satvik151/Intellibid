@@ -125,6 +125,8 @@ def _process_and_persist_document(
             content_hash=doc.content_hash,
             ocr_available=settings.ocr_available,
             tesseract_cmd=settings.tesseract_cmd,
+            max_spreadsheet_rows=settings.max_spreadsheet_rows,
+            max_spreadsheet_cells=settings.max_spreadsheet_cells,
         )
         parsed_doc = outcome.parsed_document
         page_count = outcome.page_count

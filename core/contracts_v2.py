@@ -6,7 +6,7 @@ Preserves original frozen contracts in core/contracts.py unchanged.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -14,6 +14,13 @@ ProcurementType = Literal["government", "private"]
 DocumentType = Literal["tender", "boq", "bid", "supporting"]
 ProcessingStatus = Literal["pending", "processing", "completed", "failed", "needs_ocr"]
 SegmentKind = Literal["paragraph", "heading", "table_row", "spreadsheet_row"]
+SpreadsheetRole = Literal[
+    "employer_template",
+    "employer_estimated",
+    "contractor_bid",
+    "comparative_statement",
+    "unknown",
+]
 
 
 def _strip_non_empty(value: str, field_name: str) -> str:
@@ -92,6 +99,28 @@ class ContractorRead(BaseModel):
     created_at: datetime
 
 
+class WorkbookSummary(BaseModel):
+    """Structured metadata describing detected workbook layout, roles, and limits."""
+
+    detected_format: str
+    document_role: SpreadsheetRole = "unknown"
+    sheet_names: list[str] = Field(default_factory=list)
+    visible_sheets: list[str] = Field(default_factory=list)
+    hidden_sheets: list[str] = Field(default_factory=list)
+    header_rows: dict[str, list[int]] = Field(default_factory=dict)
+    header_mappings: dict[str, dict[str, str]] = Field(default_factory=dict)
+    total_rows: int = 0
+    work_item_count: int = 0
+    section_heading_count: int = 0
+    ambiguous_row_count: int = 0
+    hidden_column_count: int = 0
+    hidden_row_count: int = 0
+    merged_range_count: int = 0
+    formula_limitation_note: str | None = None
+    bidder_name_present: bool | None = None
+    contract_reference: str | None = None
+
+
 class DocumentMetadata(BaseModel):
     """Metadata describing an uploaded tender, BOQ, bid, or supporting document."""
 
@@ -107,10 +136,15 @@ class DocumentMetadata(BaseModel):
     page_count: int | None = Field(default=None, ge=0)
     error_message: str | None = None
     created_at: datetime
+    detected_format: str | None = None
+    document_role: SpreadsheetRole | None = None
+    workbook_summary: WorkbookSummary | None = None
+    embedding_backend: str | None = None
+    stage_restricted: bool = False
 
 
 class SourceReference(BaseModel):
-    """Evidence pointer supporting both PDF page citations and Excel/CSV row citations."""
+    """Evidence pointer supporting PDF pages and spreadsheet cell coordinates."""
 
     document_id: str
     filename: str
@@ -118,6 +152,10 @@ class SourceReference(BaseModel):
     sheet_name: str | None = None
     row_start: int | None = Field(default=None, ge=1)
     row_end: int | None = Field(default=None, ge=1)
+    column_letter: str | None = None
+    column_index: int | None = Field(default=None, ge=1)
+    cell_ref: str | None = None
+    header_role: str | None = None
     source_text: str | None = None
 
     @model_validator(mode="after")
@@ -141,6 +179,7 @@ class ParsedSegment(BaseModel):
     text: str
     kind: SegmentKind
     source: SourceReference
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ParsedDocument(BaseModel):
@@ -152,6 +191,10 @@ class ParsedDocument(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     parser_version: str
     processing_status: ProcessingStatus
+    detected_format: str | None = None
+    document_role: SpreadsheetRole | None = None
+    workbook_summary: WorkbookSummary | None = None
+    parse_coverage: dict[str, Any] = Field(default_factory=dict)
 
 
 class ErrorDetail(BaseModel):

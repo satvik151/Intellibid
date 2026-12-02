@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, PlainSerializer
 
 from core.contracts import Status as FrozenScopeStatus
-from core.contracts_v2 import SourceReference
+from core.contracts_v2 import SourceReference, WorkbookSummary  # noqa: F401
 from core.llm.base import InferenceMetrics
 
 MoneyDecimal = Annotated[
@@ -71,6 +71,155 @@ AnalysisStage = Literal[
     "partial_success",
     "failed",
 ]
+RowClassification = Literal[
+    "metadata",
+    "header",
+    "section_heading",
+    "work_item",
+    "continuation",
+    "subtotal",
+    "grand_total",
+    "note",
+    "blank",
+    "requires_review",
+]
+ThreeWayStatus = Literal["Supported", "Not Supported", "Unknown"]
+
+
+class ConditionNode(BaseModel):
+    """Restricted deterministic eligibility condition AST (never uses eval)."""
+
+    op: Literal[
+        "AND",
+        "OR",
+        "minimum",
+        "maximum",
+        "equal",
+        "range",
+        "document_presence",
+        "date_window",
+        "minimum_project_count",
+        "alternative",
+    ]
+    field: str | None = None
+    expected_value: str | None = None
+    expected_min: str | None = None
+    expected_max: str | None = None
+    expected_unit: str | None = None
+    inclusive_min: bool = True
+    inclusive_max: bool = True
+    description: str | None = None
+    children: list[ConditionNode] = Field(default_factory=list)
+
+
+class FormulaSpec(BaseModel):
+    """Approved restricted arithmetic formula specification (Decimal-only AST)."""
+
+    formula_id: str
+    name: str
+    expression: str
+    comparison_operator: ComparisonOperator = "minimum"
+    variables: dict[str, str] = Field(default_factory=dict)
+    constants: dict[str, str] = Field(default_factory=dict)
+    unit: str | None = None
+    notes: str | None = None
+    source_references: list[SourceReference] = Field(default_factory=list)
+    review_status: CriterionReviewStatus = "draft"
+
+
+class FormulaEvaluationResult(BaseModel):
+    """Deterministic evaluation output for a reviewed tender formula."""
+
+    formula_id: str
+    name: str
+    expression: str
+    inputs_used: dict[str, str | None] = Field(default_factory=dict)
+    computed_value: MoneyDecimal | None = None
+    threshold_value: MoneyDecimal | None = None
+    status: ThreeWayStatus = "Unknown"
+    missing_inputs: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    evidence: list[SourceReference] = Field(default_factory=list)
+
+
+class TenderConflict(BaseModel):
+    """Detected cross-section monetary, date, or rule inconsistency within tender docs."""
+
+    conflict_id: str
+    topic: str
+    classification: Literal[
+        "contradiction",
+        "different_concept",
+        "different_cost_basis",
+        "amendment",
+        "stage_difference",
+        "historical_vs_current",
+        "ambiguous",
+    ] = "ambiguous"
+    description: str
+    values: list[str] = Field(default_factory=list)
+    source_references: list[SourceReference] = Field(default_factory=list)
+    resolution_status: RiskResolutionStatus = "open"
+    requires_human_review: bool = True
+
+
+class EquipmentRequirement(BaseModel):
+    """Structured equipment/machinery requirement from tender schedules/annexures."""
+
+    name: str
+    min_quantity: int | None = None
+    max_age_years: float | None = None
+    min_capacity: str | None = None
+    ownership_condition: str | None = None
+    mandatory: bool | None = True
+    source_references: list[SourceReference] = Field(default_factory=list)
+
+
+class PersonnelRequirement(BaseModel):
+    """Structured key personnel requirement from tender schedules/annexures."""
+
+    role: str
+    required_count: int | None = None
+    min_years_experience: float | None = None
+    education: str | None = None
+    alternative_qualifications: list[str] = Field(default_factory=list)
+    required_documents: list[str] = Field(default_factory=list)
+    source_references: list[SourceReference] = Field(default_factory=list)
+
+
+class EvaluationStageRule(BaseModel):
+    """Tender-prescribed evaluation stage gating financial opening until approval."""
+
+    stage_order: int = Field(ge=1)
+    stage_name: str
+    stage_type: Literal[
+        "initial_review",
+        "technical",
+        "qualification",
+        "clarification",
+        "responsiveness_gate",
+        "financial",
+        "final_comparison",
+    ]
+    gates_financial_access: bool = False
+    description: str | None = None
+    source_references: list[SourceReference] = Field(default_factory=list)
+
+
+class BOQPricingRule(BaseModel):
+    """Tender-specific rule governing blank rates, words vs figures, and totals."""
+
+    rule_id: str
+    rule_type: Literal[
+        "deemed_included_blank_rate",
+        "unit_rate_governs",
+        "words_govern",
+        "tax_included",
+        "rounding",
+    ]
+    description: str
+    approved: bool = False
+    source_references: list[SourceReference] = Field(default_factory=list)
 
 
 class EvaluationCriterion(BaseModel):
@@ -87,6 +236,11 @@ class EvaluationCriterion(BaseModel):
     comparison_operator: ComparisonOperator | None = None
     weight: float | None = None
     evaluation_stage: str | None = None
+    clause_reference: str | None = None
+    referenced_section: str | None = None
+    is_incomplete_reference: bool = False
+    condition_tree: ConditionNode | None = None
+    formula_spec: FormulaSpec | None = None
     source_references: list[SourceReference] = Field(default_factory=list)
     review_status: CriterionReviewStatus = "draft"
     user_notes: str | None = None
@@ -96,12 +250,23 @@ class BOQItem(BaseModel):
     """Structured Bill of Quantities line item with exact decimal values and provenance."""
 
     boq_item_id: str
+    composite_item_id: str | None = None
     item_number: str | None = None
     description: str
     quantity: MoneyDecimal | None = None
     unit: str | None = None
     estimated_rate: MoneyDecimal | None = None
     estimated_amount: MoneyDecimal | None = None
+    cached_amount: MoneyDecimal | None = None
+    amount_in_words: str | None = None
+    formula_text: str | None = None
+    section_title: str | None = None
+    section_path: str | None = None
+    row_classification: RowClassification = "work_item"
+    is_blank_rate: bool = False
+    is_zero_rate: bool = False
+    deemed_included: bool = False
+    extracted_specs: dict[str, Any] = Field(default_factory=dict)
     is_summary_row: bool = False
     needs_review: bool = False
     warnings: list[str] = Field(default_factory=list)
@@ -129,6 +294,12 @@ class TenderSummary(BaseModel):
     evaluation_method: str | None = None
     criteria: list[EvaluationCriterion] = Field(default_factory=list)
     boq_items: list[BOQItem] = Field(default_factory=list)
+    tender_conflicts: list[TenderConflict] = Field(default_factory=list)
+    equipment_requirements: list[EquipmentRequirement] = Field(default_factory=list)
+    personnel_requirements: list[PersonnelRequirement] = Field(default_factory=list)
+    evaluation_stages: list[EvaluationStageRule] = Field(default_factory=list)
+    pricing_rules: list[BOQPricingRule] = Field(default_factory=list)
+    formulas: list[FormulaSpec] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     source_references: list[SourceReference] = Field(default_factory=list)
     review_status: Literal["draft", "approved"] = "draft"
@@ -279,9 +450,13 @@ class ContractorEvaluation(BaseModel):
     scope_findings: list[ScopeEvaluationFinding] = Field(default_factory=list)
     financial_summary: ContractorFinancialSummary
     boq_comparison: list[BOQComparisonRow] = Field(default_factory=list)
+    formula_results: list[FormulaEvaluationResult] = Field(default_factory=list)
+    equipment_findings: list[CriterionFinding] = Field(default_factory=list)
+    personnel_findings: list[CriterionFinding] = Field(default_factory=list)
     risks: list[RiskFinding] = Field(default_factory=list)
     clarification_questions: list[str] = Field(default_factory=list)
     evaluation_status: Literal["completed", "failed", "pending"] = "completed"
+    stage_status: str = "technical_evaluated"
     error_message: str | None = None
     mandatory_criteria_summary: MandatoryCriteriaSummary = Field(
         default_factory=MandatoryCriteriaSummary
@@ -303,6 +478,7 @@ class AnalysisResult(BaseModel):
     risk_summary: dict[str, int] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
     model_metadata: dict[str, Any] = Field(default_factory=dict)
+    stage_state: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     completed_at: datetime | None = None
 

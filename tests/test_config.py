@@ -36,7 +36,7 @@ def test_settings_defaults(monkeypatch) -> None:
     assert settings.api_host == "127.0.0.1"
     assert settings.api_port == 8000
     assert settings.frontend_origin == "http://127.0.0.1:5173"
-    assert settings.allowed_extensions == (".pdf", ".xlsx", ".csv")
+    assert settings.allowed_extensions == (".pdf", ".xlsx", ".xls", ".csv")
     assert settings.storage_root == Path("storage")
     assert settings.cache_dir == Path("storage/cache")
     assert settings.llm_provider == "ollama"

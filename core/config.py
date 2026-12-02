@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def _parse_extensions(raw: str | None) -> tuple[str, ...]:
     """Parse comma-separated allowed file extensions into normalized lowercase tuple."""
     if not raw:
-        return (".pdf", ".xlsx", ".csv")
+        return (".pdf", ".xlsx", ".xls", ".csv")
     items = []
     for part in raw.split(","):
         cleaned = part.strip().lower()
@@ -27,7 +27,7 @@ def _parse_extensions(raw: str | None) -> tuple[str, ...]:
         if not cleaned.startswith("."):
             cleaned = f".{cleaned}"
         items.append(cleaned)
-    return tuple(items) if items else (".pdf", ".xlsx", ".csv")
+    return tuple(items) if items else (".pdf", ".xlsx", ".xls", ".csv")
 
 
 def _parse_bool(raw: str | None, *, default: bool) -> bool:
@@ -80,7 +80,9 @@ class Settings(BaseModel):
     max_file_size_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     max_project_upload_bytes: int = Field(default=250 * 1024 * 1024, gt=0)
     max_contractors_per_project: int = Field(default=25, gt=0)
-    allowed_extensions: tuple[str, ...] = (".pdf", ".xlsx", ".csv")
+    allowed_extensions: tuple[str, ...] = (".pdf", ".xlsx", ".xls", ".csv")
+    max_spreadsheet_rows: int = Field(default=50000, gt=0)
+    max_spreadsheet_cells: int = Field(default=1000000, gt=0)
     frontend_origin: str = "http://127.0.0.1:5173"
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, gt=0, le=65535)

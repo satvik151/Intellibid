@@ -174,6 +174,8 @@ def parse_pdf(
             )
 
         needs_ocr_pages: list[int] = []
+        ocr_applied_pages: list[int] = []
+        blank_pages: list[int] = []
         segment_counter = 0
 
         for idx, page in enumerate(doc):
@@ -188,12 +190,20 @@ def parse_pdf(
                     filtered_blocks.append(joined)
 
             page_alnum = _usable_char_count("\n".join(filtered_blocks))
-            if page_alnum < MIN_USABLE_ALNUM_CHARS:
+            has_images = bool(page.get_images(full=False))
+            has_drawings = bool(page.get_drawings())
+            needs_page_ocr = (page_alnum == 0 and (has_images or has_drawings)) or (
+                page_alnum < MIN_USABLE_ALNUM_CHARS and has_images
+            )
+            if page_alnum == 0 and not has_images and not has_drawings:
+                blank_pages.append(page_no)
+            if needs_page_ocr:
                 if ocr_available:
                     try:
                         ocr_text = _run_ocr_on_page(page, tesseract_cmd)
                         if _usable_char_count(ocr_text) >= MIN_USABLE_ALNUM_CHARS:
                             filtered_blocks.append(ocr_text)
+                            ocr_applied_pages.append(page_no)
                             warnings.append(f"OCR applied to page {page_no} of '{filename}'.")
                         else:
                             needs_ocr_pages.append(page_no)
@@ -246,6 +256,7 @@ def parse_pdf(
             )
             status = "needs_ocr"
 
+        extracted_pages = len({s.source.page_no for s in segments if s.source.page_no is not None})
         return PdfParseResult(
             parsed_document=ParsedDocument(
                 document_id=document_id,
@@ -254,6 +265,16 @@ def parse_pdf(
                 warnings=warnings,
                 parser_version=PARSER_VERSION,
                 processing_status=status,
+                detected_format="pdf",
+                parse_coverage={
+                    "total_pages": page_count,
+                    "extracted_pages": extracted_pages,
+                    "ocr_applied_pages": ocr_applied_pages,
+                    "ocr_required_pages": needs_ocr_pages,
+                    "blank_pages": blank_pages,
+                    "table_row_count": sum(1 for s in segments if s.kind == "table_row"),
+                    "text_coverage_ratio": round(extracted_pages / max(1, page_count), 4),
+                },
             ),
             page_count=page_count,
         )

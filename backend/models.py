@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -220,4 +220,24 @@ class V2ReviewEvent(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class V2StageLock(Base):
+    """Additive table storing per-project staged evaluation gates & financial locks."""
+
+    __tablename__ = "v2_stage_locks"
+
+    project_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    current_stage: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="technical_review"
+    )
+    financial_stage_unlocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    stage_payload: Mapped[dict[str, Any]] = mapped_column(
+        JSON_VARIANT, nullable=False, default=dict
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
     )
