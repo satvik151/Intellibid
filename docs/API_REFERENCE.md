@@ -25,7 +25,7 @@ All structured application, HTTP, and validation errors return JSON matching `Er
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/api/v2/health` | Verifies PostgreSQL connectivity, runtime configuration readiness, and Ollama reachability metadata (`HealthResponse`). |
+| `GET` | `/api/v2/health` | Verifies PostgreSQL connectivity, OCR status, Ollama availability (`ollama_available`), configured `llm_model`, `embedding_backend`, and `allowed_extensions` (`HealthResponse`, no secrets/paths leaked). |
 
 ---
 
@@ -61,8 +61,9 @@ All structured application, HTTP, and validation errors return JSON matching `Er
 | `GET` | `/api/v2/documents/{document_id}/content` | Download original uploaded file bytes (returns `403 FINANCIAL_STAGE_LOCKED` if stage-restricted and locked). |
 | `GET` | `/api/v2/documents/{document_id}/parsed` | Return parsed segments, coverage telemetry, and warnings (respects financial stage lock). |
 | `GET` | `/api/v2/documents/{document_id}/workbook` | Return `WorkbookSummary` (sheet names, detected role, hidden row/col counts, header mappings, formula notes; respects financial stage lock). |
-| `GET` | `/api/v2/documents/{document_id}/boq` | Return paginated extracted BOQ items (`offset`, `limit`, `sheet_name` query filters; respects financial stage lock). |
+| `GET` | `/api/v2/documents/{document_id}/boq` | Return paginated extracted BOQ items (`offset`, `limit`, `row_class`, `search`, `section`, `missing_rate`, `spec` query filters plus `sections` list; respects financial stage lock). |
 | `POST` | `/api/v2/documents/{document_id}/process` | Re-parse or reprocess a stored document cleanly (respects financial stage lock). |
+| `POST` | `/api/v2/projects/{project_id}/import-real-world-sample` | Import the local allowlisted `data/real_world/JSBCCL_65_2026_27/` hospital corpus (`65SBD.pdf` + `BOQ_164128.xls`) when present cleanly without modifying source files. |
 
 ---
 
@@ -76,6 +77,7 @@ All structured application, HTTP, and validation errors return JSON matching `Er
 | `PATCH` | `/api/v2/tender-analyses/{analysis_id}/criteria/{criterion_id}` | Human edit/enable/disable of an extracted criterion prior to contractor evaluation. |
 | `POST` | `/api/v2/tender-analyses/{analysis_id}/criteria` | Add a custom human-defined evaluation criterion. |
 | `POST` | `/api/v2/tender-analyses/{analysis_id}/approve` | Approve criteria and lock the baseline tender specification for bid comparison. |
+| `PATCH` | `/api/v2/tender-analyses/{analysis_id}/conflicts/{conflict_id}` | Persist human conflict review status (`open`/`acknowledged`/`resolved`), optional candidate `selected_value`, notes, and audit event. |
 
 ---
 
@@ -84,11 +86,12 @@ All structured application, HTTP, and validation errors return JSON matching `Er
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/api/v2/projects/{project_id}/evaluate` | Run isolated per-contractor evaluation pipeline (up to 25 contractors) using hybrid FAISS/BM25 retrieval, deterministic calculations, and bounded local Ollama inference. |
-| `GET` | `/api/v2/analyses/{analysis_id}` | Retrieve completed or in-progress multi-contractor analysis run summary. |
+| `GET` | `/api/v2/analyses/{analysis_id}` | Retrieve completed or in-progress multi-contractor analysis run summary including `stage_state`. |
 | `GET` | `/api/v2/analyses/{analysis_id}/progress` | Poll live contractor-by-contractor progress and per-contractor status (`pending`, `processing`, `completed`, `failed`). |
 | `GET` | `/api/v2/analyses/{analysis_id}/comparison` | Structured comparison matrix across evaluated contractors for frontend rendering. |
 | `GET` | `/api/v2/analyses/{analysis_id}/contractors/{contractor_id}` | Full contractor findings, criterion breakdown, BOQ line alignment, and evidence references. |
 | `GET` | `/api/v2/analyses/{analysis_id}/risks` | Aggregated tender conflicts, compliance deviations, missing evidence, and BOQ arithmetic/specification risks. |
 | `POST` | `/api/v2/analyses/{analysis_id}/retry/{contractor_id}` | Retry a single failed/interrupted contractor without re-running completed contractors. |
-| `POST` | `/api/v2/findings/{finding_id}/review` | Record human reviewer override / acceptance / note on any finding. |
-| `GET` | `/api/v2/projects/{project_id}/history` | Historical timeline of document processing, criteria approvals, evaluation runs, and human overrides. |
+| `POST` | `/api/v2/findings/{finding_id}/review` | Record human reviewer override / acceptance / note on any criterion, equipment, or personnel finding. |
+| `POST` | `/api/v2/analyses/{analysis_id}/contractors/{contractor_id}/formulas/{formula_id}/evaluate` | Validate and evaluate tender algebraic formula inputs safely via backend Decimal AST (`evaluate_formula_spec`) and persist result + review event. |
+| `GET` | `/api/v2/projects/{project_id}/history` | Historical timeline of document processing, criteria approvals, evaluation runs (including active runs), and human overrides. |

@@ -2,7 +2,7 @@
 
 **AI-Powered Construction Tender Analysis & Bid Evaluation System (B.Tech CSE Capstone Project)**
 
-> **Current Status:** **Phase 1, Phase 2, Phase 2.1A & Phase 2.1B Complete (Backend & Intelligence Engine Ready)** — Full FastAPI + PostgreSQL backend, PDF/OCR + OOXML `.xlsx` + legacy BIFF8 `.xls` + `.csv` parsing, deterministic monetary/unit/formula/specification/rule engines, hybrid `all-MiniLM-L6-v2` + FAISS retrieval, and local quota-free **Ollama (`qwen3:4b`)** extraction/evaluation are implemented and verified (**189 passing pytest tests**). Phase 3 frontend UI has not been started.
+> **Current Status:** **Phase 1, Phase 2 (2.1A + 2.1B), & Phase 3 Complete (Full-Stack Web Application Ready)** — FastAPI + PostgreSQL backend, PDF/OCR + `.xlsx` + legacy BIFF8 `.xls` + `.csv` parsing, deterministic monetary/spec/formula/rule engines, hybrid `all-MiniLM-L6-v2` + FAISS retrieval, local **Ollama (`qwen3:4b`)** evaluation, and the complete **React + Vite + Tailwind CSS** procurement web application are implemented and verified (**192 backend pytest tests + 15 frontend Vitest tests**). Binary PDF/XLSX export remains a Phase 4 deliverable alongside final evaluation/documentation.
 
 ---
 
@@ -40,8 +40,8 @@ IntelliBid 2.0 provides an auditable decision-support backend that:
 - **Document Parsing & OCR:** PyMuPDF `1.25.5`, `pytesseract` `0.3.13` + Tesseract OCR, `openpyxl` `3.1.5` (`.xlsx`), `xlrd` `2.0.1` (macro-free `.xls`)
 - **Embeddings & Vector Search:** `sentence-transformers/all-MiniLM-L6-v2` (384-d L2-normalized vectors via `sentence-transformers` `6.3.0` / ONNX Runtime `1.32.0`) + `faiss-cpu` `1.16.0` (`IndexFlatIP`)
 - **Local LLM Provider:** Ollama (`http://127.0.0.1:11434`, default `qwen3:4b`, no API key required) via `httpx` `0.28.1`
-- **Testing & Code Quality:** `pytest` `8.3.4`, `Ruff` `0.8.4`
-- **Frontend (Upcoming Phase 3):** React, Vite, Tailwind CSS
+- **Testing & Code Quality:** `pytest` `8.3.4`, `Ruff` `0.8.4`, `Vitest` + React Testing Library
+- **Frontend (Phase 3 Complete):** `React` `18.3`, `Vite` `7.3`, `Tailwind CSS` `4.0`, `React Router` `7.2`, `Recharts` `2.15`, `Lucide React`
 
 ---
 
@@ -107,20 +107,37 @@ ollama pull qwen3:4b
 Invoke-RestMethod -Uri http://127.0.0.1:11434/api/tags
 ```
 
-### 3. Run API Server (Local Development)
+### 3. Run API Server & Frontend Web App (Local Development)
+
+Start FastAPI backend (`http://127.0.0.1:8000`):
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Interactive OpenAPI schema: `http://127.0.0.1:8000/docs`
-
-### 4. Tests, Linting & Real-World Benchmark
+In a second terminal, install frontend dependencies and start Vite (`http://127.0.0.1:5173`):
 
 ```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Interactive OpenAPI schema: `http://127.0.0.1:8000/docs`
+
+### 4. Tests, Linting, Production Build & Real-World Benchmark
+
+```powershell
+# Backend tests + lint
 .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
+
+# Frontend tests + production bundle
+cd frontend
+npm ci
+npm test
+npm run build
 
 # Optional live benchmark against data/real_world/JSBCCL_65_2026_27/
 .\.venv\Scripts\python.exe eval/real_world_benchmark.py

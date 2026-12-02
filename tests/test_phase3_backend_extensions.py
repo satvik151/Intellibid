@@ -152,6 +152,8 @@ def test_documents_list_exposes_format_role_and_stage_lock_and_boq_filters(tmp_p
     assert docs_by_id[open_id]["stage_restricted"] is False
     assert docs_by_id[open_id]["detected_format"] == "xlsx_ooxml"
     assert docs_by_id[open_id]["workbook_summary"] is not None
+    assert docs_by_id[open_id]["workbook_summary"]["work_item_count"] == 2
+    assert docs_by_id[open_id]["workbook_summary"]["section_heading_count"] == 1
 
     assert docs_by_id[locked_id]["stage_restricted"] is True
     assert docs_by_id[locked_id]["workbook_summary"] is None
@@ -269,10 +271,13 @@ def test_history_allows_active_run_and_conflict_and_formula_endpoints_persist(
         )
         db.commit()
 
-    # 1. History must return 200 (never 409) while run is evaluating
+    # 1. History and latest tender-analysis must return 200 (never 409) while run is evaluating
     hist = client.get(f"/api/v2/projects/{pid}/history")
     assert hist.status_code == 200
     assert hist.json()["evaluation_runs"][0]["analysis_id"] == run_id
+    ta_live = client.get(f"/api/v2/projects/{pid}/tender-analysis")
+    assert ta_live.status_code == 200
+    assert ta_live.json()["tender_analysis_id"] == ta_id
 
     # 2. AnalysisResult includes stage_state
     res = client.get(f"/api/v2/analyses/{run_id}")

@@ -170,6 +170,7 @@ def _process_and_persist_document(
         parsed_doc = outcome.parsed_document
         page_count = outcome.page_count
 
+    _sync_workbook_counts(parsed_doc)
     save_parsed_artifact(settings.storage_root, doc.project_id, doc.id, parsed_doc)
 
     now = datetime.now(UTC)
@@ -397,6 +398,22 @@ def get_parsed_document(
     return ParsedDocument.model_validate(parsed.parsed_payload)
 
 
+def _sync_workbook_counts(parsed_doc: ParsedDocument) -> None:
+    """Populate WorkbookSummary row-classification counts from BOQ extraction."""
+    if parsed_doc.workbook_summary is None:
+        return
+    items, _ = extract_boq_items_from_documents([parsed_doc])
+    parsed_doc.workbook_summary.work_item_count = sum(
+        1 for i in items if i.row_classification == "work_item"
+    )
+    parsed_doc.workbook_summary.section_heading_count = sum(
+        1 for i in items if i.row_classification == "section_heading"
+    )
+    parsed_doc.workbook_summary.ambiguous_row_count = sum(
+        1 for i in items if i.row_classification == "requires_review"
+    )
+
+
 @router.get("/api/v2/documents/{document_id}/workbook", response_model=WorkbookSummary)
 def get_document_workbook_summary(
     document_id: str,
@@ -411,6 +428,8 @@ def get_document_workbook_summary(
     pd_doc = ParsedDocument.model_validate(parsed.parsed_payload)
     if pd_doc.workbook_summary is None:
         raise AppError(400, "NOT_A_WORKBOOK", f"Document '{document_id}' has no workbook summary.")
+    if pd_doc.workbook_summary.work_item_count == 0 and pd_doc.workbook_summary.total_rows > 0:
+        _sync_workbook_counts(pd_doc)
     return pd_doc.workbook_summary
 
 

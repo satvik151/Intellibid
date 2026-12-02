@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { AppShell } from './components/layout/AppShell';
+import { LoadingState } from './components/ui/Primitives';
 import { OverviewPage } from './pages/Overview/OverviewPage';
 import { ProjectsPage } from './pages/Projects/ProjectsPage';
 import { ProjectOverviewPage } from './pages/ProjectWorkspace/ProjectOverviewPage';
@@ -12,16 +13,35 @@ import { CriteriaReviewPage } from './pages/CriteriaReview/CriteriaReviewPage';
 import { ContractorsPage } from './pages/Contractors/ContractorsPage';
 import { StageAuthorizationPage } from './pages/Stages/StageAuthorizationPage';
 import { EvaluationHubPage } from './pages/Evaluation/EvaluationHubPage';
-import { FinancialAnalysisPage } from './pages/FinancialAnalysis/FinancialAnalysisPage';
-import { BOQComparisonPage } from './pages/BOQComparison/BOQComparisonPage';
 import { TechnicalCompliancePage } from './pages/TechnicalCompliance/TechnicalCompliancePage';
 import { EligibilityDocsPage } from './pages/Eligibility/EligibilityDocsPage';
-import { TimelinePage } from './pages/Timeline/TimelinePage';
 import { CommercialTermsPage } from './pages/CommercialTerms/CommercialTermsPage';
 import { RiskRegisterPage } from './pages/Risks/RiskRegisterPage';
 import { HistoryPage } from './pages/History/HistoryPage';
-import { PrintableReportPage } from './pages/Reports/PrintableReportPage';
 import { SystemStatusPage } from './pages/System/SystemStatusPage';
+
+const FinancialAnalysisPage = lazy(() =>
+  import('./pages/FinancialAnalysis/FinancialAnalysisPage').then((m) => ({
+    default: m.FinancialAnalysisPage,
+  }))
+);
+const BOQComparisonPage = lazy(() =>
+  import('./pages/BOQComparison/BOQComparisonPage').then((m) => ({
+    default: m.BOQComparisonPage,
+  }))
+);
+const TimelinePage = lazy(() =>
+  import('./pages/Timeline/TimelinePage').then((m) => ({ default: m.TimelinePage }))
+);
+const PrintableReportPage = lazy(() =>
+  import('./pages/Reports/PrintableReportPage').then((m) => ({
+    default: m.PrintableReportPage,
+  }))
+);
+
+function LazyRoute({ children }) {
+  return <Suspense fallback={<LoadingState message="Loading module..." />}>{children}</Suspense>;
+}
 
 function NotFoundPage() {
   return (
@@ -57,14 +77,42 @@ export function AppRoutes() {
         <Route path="projects/:projectId/contractors" element={<ContractorsPage />} />
         <Route path="projects/:projectId/stages" element={<StageAuthorizationPage />} />
         <Route path="projects/:projectId/evaluation" element={<EvaluationHubPage />} />
-        <Route path="projects/:projectId/financial" element={<FinancialAnalysisPage />} />
-        <Route path="projects/:projectId/boq-comparison" element={<BOQComparisonPage />} />
+        <Route
+          path="projects/:projectId/financial"
+          element={
+            <LazyRoute>
+              <FinancialAnalysisPage />
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="projects/:projectId/boq-comparison"
+          element={
+            <LazyRoute>
+              <BOQComparisonPage />
+            </LazyRoute>
+          }
+        />
         <Route path="projects/:projectId/technical" element={<TechnicalCompliancePage />} />
         <Route path="projects/:projectId/eligibility" element={<EligibilityDocsPage />} />
-        <Route path="projects/:projectId/timeline" element={<TimelinePage />} />
+        <Route
+          path="projects/:projectId/timeline"
+          element={
+            <LazyRoute>
+              <TimelinePage />
+            </LazyRoute>
+          }
+        />
         <Route path="projects/:projectId/commercial" element={<CommercialTermsPage />} />
         <Route path="projects/:projectId/risks" element={<RiskRegisterPage />} />
-        <Route path="projects/:projectId/reports" element={<PrintableReportPage />} />
+        <Route
+          path="projects/:projectId/reports"
+          element={
+            <LazyRoute>
+              <PrintableReportPage />
+            </LazyRoute>
+          }
+        />
         <Route path="projects/:projectId/history" element={<HistoryPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

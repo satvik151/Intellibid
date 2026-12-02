@@ -47,16 +47,31 @@ export function BOQExplorerPage() {
   const [expandedIds, setExpandedIds] = useState(() => new Set());
 
   useEffect(() => {
+    if (searchInput === debouncedSearch) return undefined;
     const t = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setOffset(0);
     }, 300);
     return () => clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   useEffect(() => {
     if (!selectedDocId || selectedDoc?.stage_restricted) {
       setWorkbook(null);
+      return undefined;
+    }
+    const controller = new AbortController();
+    documentsApi
+      .workbook(selectedDocId, controller.signal)
+      .then((wb) => setWorkbook(wb))
+      .catch((err) => {
+        if (err?.code !== 'REQUEST_ABORTED') setError(err);
+      });
+    return () => controller.abort();
+  }, [selectedDocId, selectedDoc?.stage_restricted]);
+
+  useEffect(() => {
+    if (!selectedDocId || selectedDoc?.stage_restricted) {
       setBoqData(null);
       return undefined;
     }
@@ -65,28 +80,24 @@ export function BOQExplorerPage() {
       setLoading(true);
       setError(null);
       try {
-        const [wb, page] = await Promise.all([
-          documentsApi.workbook(selectedDocId, controller.signal),
-          documentsApi.boq(
-            selectedDocId,
-            {
-              offset,
-              limit: pageSize,
-              row_class: rowClass || undefined,
-              search: debouncedSearch || undefined,
-              section: section || undefined,
-              missing_rate:
-                missingRate === 'missing'
-                  ? 'true'
-                  : missingRate === 'priced'
-                    ? 'false'
-                    : undefined,
-              spec: specFilter || undefined,
-            },
-            controller.signal
-          ),
-        ]);
-        setWorkbook(wb);
+        const page = await documentsApi.boq(
+          selectedDocId,
+          {
+            offset,
+            limit: pageSize,
+            row_class: rowClass || undefined,
+            search: debouncedSearch || undefined,
+            section: section || undefined,
+            missing_rate:
+              missingRate === 'missing'
+                ? 'true'
+                : missingRate === 'priced'
+                  ? 'false'
+                  : undefined,
+            spec: specFilter || undefined,
+          },
+          controller.signal
+        );
         setBoqData(page);
       } catch (err) {
         if (err?.code !== 'REQUEST_ABORTED') setError(err);

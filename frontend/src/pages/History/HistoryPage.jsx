@@ -123,10 +123,10 @@ export function HistoryPage() {
                           {prog.completed_contractors ?? 0} ok · {prog.failed_contractors ?? 0} failed / {prog.total_contractors ?? 0}
                         </td>
                         <td className="px-4 py-2.5 text-[#64748B]">{formatDateTime(run.created_at)}</td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           <Link
                             to={`/projects/${run.project_id}/evaluation?analysisId=${run.analysis_id}`}
-                            className="focus-ring rounded border border-[#E2E8F0] px-2.5 py-1 font-medium text-[#2563EB] hover:bg-blue-50"
+                            className="focus-ring inline-block rounded border border-[#E2E8F0] px-2.5 py-1 font-medium text-[#2563EB] hover:bg-blue-50 whitespace-nowrap"
                           >
                             Reopen Snapshot
                           </Link>

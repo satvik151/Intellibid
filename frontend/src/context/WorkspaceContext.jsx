@@ -49,6 +49,7 @@ export function WorkspaceProvider({ children }) {
 
   const bundleAbortRef = useRef(null);
   const pollTimerRef = useRef(null);
+  const activeProjectIdRef = useRef(null);
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -108,8 +109,9 @@ export function WorkspaceProvider({ children }) {
 
       const controller = new AbortController();
       bundleAbortRef.current = controller;
-      const isProjectSwitch = activeProjectId !== projectId;
+      const isProjectSwitch = activeProjectIdRef.current !== projectId;
 
+      activeProjectIdRef.current = projectId;
       setActiveProjectId(projectId);
       setBundleLoading(true);
       setBundleError(null);
@@ -186,7 +188,7 @@ export function WorkspaceProvider({ children }) {
         }
       }
     },
-    [activeProjectId, stopPolling]
+    [stopPolling]
   );
 
   // Single controlled polling loop whenever activeProgress is non-terminal

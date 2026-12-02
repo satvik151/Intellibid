@@ -62,12 +62,18 @@ export function AppShell() {
     loadProjectBundle,
   } = useWorkspace();
 
+  const loadedProjectKeyRef = React.useRef('');
   useEffect(() => {
-    if (projectId) {
-      const searchParams = new URLSearchParams(location.search);
-      const runParam = searchParams.get('analysisId');
-      loadProjectBundle(projectId, { preferredAnalysisId: runParam || null });
+    if (!projectId) {
+      loadedProjectKeyRef.current = '';
+      return;
     }
+    const searchParams = new URLSearchParams(location.search);
+    const runParam = searchParams.get('analysisId') || '';
+    const nextKey = `${projectId}:${runParam}`;
+    if (loadedProjectKeyRef.current === nextKey) return;
+    loadedProjectKeyRef.current = nextKey;
+    loadProjectBundle(projectId, { preferredAnalysisId: runParam || null });
   }, [projectId, location.search, loadProjectBundle]);
 
   const activeProject = projectId && bundle.project?.project_id === projectId ? bundle.project : null;

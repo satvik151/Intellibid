@@ -260,21 +260,6 @@ def run_tender_analysis(
 def get_latest_tender_analysis(db: Session, project_id: str) -> TenderAnalysisRecord:
     """Fetch the latest tender analysis record for a project."""
     _require_project(db, project_id)
-
-    active_run = db.scalar(
-        select(V2EvaluationRun)
-        .where(
-            V2EvaluationRun.project_id == project_id,
-            V2EvaluationRun.status.in_(["queued", "evaluating"]),
-        )
-        .limit(1)
-    )
-    if active_run is not None:
-        raise AppError(
-            409,
-            "EVALUATION_ALREADY_RUNNING",
-            f"Evaluation run '{active_run.id}' is already in progress for this project.",
-        )
     stmt = (
         select(V2TenderAnalysis)
         .where(V2TenderAnalysis.project_id == project_id)
