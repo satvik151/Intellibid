@@ -1,0 +1,173 @@
+"""Independent per-contractor evidence extraction using chunked LLM + BOQ parsing."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from core.contracts_v2 import ParsedDocument, SourceReference
+from core.contracts_v2_eval import ContractorProfile, TaxInclusion
+from core.extraction.boq_extractor import extract_boq_items_from_documents
+from core.extraction.evidence import validate_source_references
+from core.financial.calculations import parse_decimal_amount
+from core.llm.base import LLMClient, load_prompt
+from core.parsing.chunking import build_context_chunks
+
+
+class _ContractorChunkExtraction(BaseModel):
+    """Structured LLM extraction output for one chunk of contractor documents."""
+
+    quoted_amount: str | float | None = None
+    currency: str | None = None
+    tax_amount: str | float | None = None
+    tax_inclusion: TaxInclusion = "unavailable"
+    discount_amount: str | float | None = None
+    additional_charges: str | float | None = None
+    years_of_experience: float | None = None
+    annual_turnover: str | float | None = None
+    turnover_period: str | None = None
+    similar_projects: list[dict[str, Any]] = Field(default_factory=list)
+    proposed_duration: float | None = None
+    proposed_duration_unit: str | None = None
+    warranty: str | None = None
+    payment_terms: str | None = None
+    supplied_documents: list[str] = Field(default_factory=list)
+    proposed_materials: list[str] = Field(default_factory=list)
+    equipment_details: list[str] = Field(default_factory=list)
+    manpower_details: list[str] = Field(default_factory=list)
+    qualifications: list[str] = Field(default_factory=list)
+    exclusions: list[str] = Field(default_factory=list)
+    commercial_terms: list[str] = Field(default_factory=list)
+    field_evidence: dict[str, list[SourceReference]] = Field(default_factory=dict)
+    source_references: list[SourceReference] = Field(default_factory=list)
+
+
+def _extend_unique(target: list[str], additions: list[str]) -> None:
+    """Append stripped non-empty items while preserving order and uniqueness."""
+    seen = {item.lower() for item in target}
+    for raw in additions:
+        cleaned = raw.strip()
+        if cleaned and cleaned.lower() not in seen:
+            target.append(cleaned)
+            seen.add(cleaned.lower())
+
+
+def extract_contractor_profile(
+    *,
+    contractor_id: str,
+    contractor_name: str,
+    parsed_docs: list[ParsedDocument],
+    llm_client: LLMClient,
+    model: str,
+    default_currency: str = "INR",
+    context_size: int = 8192,
+) -> ContractorProfile:
+    """Extract a grounded ContractorProfile from one contractor's parsed documents."""
+    system_prompt, prompt_version = load_prompt("contractor_extract_v2.md")
+    warnings: list[str] = []
+
+    for doc in parsed_docs:
+        if doc.processing_status in {"failed", "needs_ocr"}:
+            warnings.append(
+                f"Document '{doc.document_id}' has status '{doc.processing_status}'; "
+                "contractor evaluation may be incomplete."
+            )
+
+    boq_items, boq_warnings = extract_boq_items_from_documents(parsed_docs)
+    warnings.extend(boq_warnings)
+
+    plan = build_context_chunks(parsed_docs, context_size=context_size)
+    warnings.extend(plan.warnings)
+
+    profile = ContractorProfile(
+        contractor_id=contractor_id,
+        contractor_name=contractor_name,
+        currency=default_currency,
+        boq_items=boq_items,
+        warnings=warnings,
+    )
+
+    if not plan.chunks:
+        profile.warnings.append(
+            f"No usable text segments were extracted for contractor '{contractor_name}'."
+        )
+        return profile
+
+    processed = [c for c in plan.chunks if c.chunk_id in set(plan.processed_chunk_ids)]
+    for chunk in processed:
+        user_prompt = (
+            f"Contractor ID: {contractor_id}\n"
+            f"Contractor Name (context only, do NOT infer capabilities from name): "
+            f"{contractor_name}\n"
+            f"Document Chunk ({chunk.filename}):\n{chunk.text}"
+        )
+        extracted = llm_client.complete_json(
+            system=system_prompt,
+            user=user_prompt,
+            schema=_ContractorChunkExtraction,
+            model=model,
+            temperature=0.0,
+            prompt_version=prompt_version,
+            schema_version="contractor_extract_v2",
+            content_hash=chunk.content_hash,
+            extra_cache_key=f"{contractor_id}:{chunk.chunk_id}",
+        )
+
+        if profile.quoted_amount is None and extracted.quoted_amount is not None:
+            profile.quoted_amount = parse_decimal_amount(extracted.quoted_amount)
+        if extracted.currency:
+            profile.currency = extracted.currency
+        if profile.tax_amount is None and extracted.tax_amount is not None:
+            profile.tax_amount = parse_decimal_amount(extracted.tax_amount)
+        if profile.tax_inclusion == "unavailable" and extracted.tax_inclusion != "unavailable":
+            profile.tax_inclusion = extracted.tax_inclusion
+        elif (
+            profile.tax_inclusion != "unavailable"
+            and extracted.tax_inclusion != "unavailable"
+            and profile.tax_inclusion != extracted.tax_inclusion
+        ):
+            profile.tax_inclusion = "unclear"
+            profile.warnings.append("Conflicting tax inclusion statements across contractor docs.")
+
+        if profile.discount_amount is None and extracted.discount_amount is not None:
+            profile.discount_amount = parse_decimal_amount(extracted.discount_amount)
+        if profile.additional_charges is None and extracted.additional_charges is not None:
+            profile.additional_charges = parse_decimal_amount(extracted.additional_charges)
+        if profile.years_of_experience is None and extracted.years_of_experience is not None:
+            profile.years_of_experience = extracted.years_of_experience
+        if profile.annual_turnover is None and extracted.annual_turnover is not None:
+            profile.annual_turnover = parse_decimal_amount(extracted.annual_turnover)
+        if profile.turnover_period is None and extracted.turnover_period:
+            profile.turnover_period = extracted.turnover_period
+        if profile.proposed_duration is None and extracted.proposed_duration is not None:
+            profile.proposed_duration = extracted.proposed_duration
+            profile.proposed_duration_unit = extracted.proposed_duration_unit
+        if profile.warranty is None and extracted.warranty:
+            profile.warranty = extracted.warranty
+        if profile.payment_terms is None and extracted.payment_terms:
+            profile.payment_terms = extracted.payment_terms
+
+        profile.similar_projects.extend(extracted.similar_projects)
+        _extend_unique(profile.supplied_documents, extracted.supplied_documents)
+        _extend_unique(profile.proposed_materials, extracted.proposed_materials)
+        _extend_unique(profile.equipment_details, extracted.equipment_details)
+        _extend_unique(profile.manpower_details, extracted.manpower_details)
+        _extend_unique(profile.qualifications, extracted.qualifications)
+        _extend_unique(profile.exclusions, extracted.exclusions)
+        _extend_unique(profile.commercial_terms, extracted.commercial_terms)
+
+        valid_refs, ref_warnings = validate_source_references(
+            extracted.source_references, parsed_docs
+        )
+        profile.warnings.extend(ref_warnings)
+        profile.source_references.extend(valid_refs)
+
+        for field_name, field_refs in extracted.field_evidence.items():
+            valid_f_refs, f_warnings = validate_source_references(field_refs, parsed_docs)
+            profile.warnings.extend(f_warnings)
+            if valid_f_refs:
+                profile.field_evidence.setdefault(field_name, []).extend(valid_f_refs)
+
+    profile.warnings = list(dict.fromkeys(profile.warnings))
+    return profile

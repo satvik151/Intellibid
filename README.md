@@ -49,9 +49,23 @@ IntelliBid is a planned NLP-based system that will ingest 2–3 subcontractor bi
 - **Database & ORM:** PostgreSQL 16 (via Docker Compose), SQLAlchemy
 - **PDF & OCR (planned M2):** PyMuPDF, Tesseract via `pytesseract`
 - **Embeddings & Vector Search (planned M4):** `sentence-transformers` (`all-MiniLM-L6-v2`), `FAISS IndexFlatIP`
-- **LLM Integration (planned M6):** One hosted LLM provider (to be selected later)
-- **Frontend (planned M8):** React, Vite, Tailwind CSS
+- **LLM Integration:** Locally hosted **Ollama** (`http://127.0.0.1:11434`, default `qwen3:4b`, no API key required) via `httpx`
+- **Frontend (planned Phase 3):** React, Vite, Tailwind CSS
 - **Testing & Code Quality:** `pytest`, `Ruff`
+
+### Local AI Setup (Ollama)
+
+Install Ollama locally and pull the default model before running AI extraction/evaluation:
+
+```powershell
+ollama pull qwen3:4b
+```
+
+Verify Ollama is serving locally on `http://127.0.0.1:11434`:
+
+```powershell
+Invoke-RestMethod -Uri http://127.0.0.1:11434/api/tags
+```
 
 ## 6. Repository Structure
 

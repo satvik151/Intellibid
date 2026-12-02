@@ -75,8 +75,15 @@ Project categories provide contextual metadata during project creation and analy
 
 ---
 
-## 6. Approved Dependencies (Phase 1)
+## 6. Approved Dependencies & Local AI Provider (Phase 1 & Phase 2 Amendment)
 
+### Local LLM Inference (Ollama)
+- **Primary AI Provider:** Locally hosted **Ollama** (`http://127.0.0.1:11434`), requiring **no paid API key** and **no external daily quota**.
+- **Default Model:** `qwen3:4b` (configurable via `LLM_MODEL` in `.env`, e.g., `qwen3:8b`).
+- **Execution Mode:** Sequential local inference (`POST /api/chat`, `stream=false`, Pydantic JSON schema in `format`, `temperature=0`, configurable `num_ctx`, disk-cached validated responses).
+- **Non-AI Resilience:** Project management, document viewing, deterministic financial/BOQ math, and saved analysis retrieval continue working even if Ollama is stopped.
+
+### Python Packages
 Added alongside existing `pydantic==2.14.4`, `pytest==8.3.4`, `ruff==0.8.4`:
 
 - `fastapi==0.115.12` — HTTP API framework and OpenAPI docs
@@ -88,15 +95,14 @@ Added alongside existing `pydantic==2.14.4`, `pytest==8.3.4`, `ruff==0.8.4`:
 - `openpyxl==3.1.5` — `.xlsx` BOQ parsing
 - `python-multipart==0.0.20` — Multipart file uploads in FastAPI
 - `pytesseract==0.3.13` and `pillow==11.2.1` — Optional OCR fallback when Tesseract is installed
-- `httpx==0.28.1` — HTTP client required by FastAPI `TestClient`
+- `httpx==0.28.1` — HTTP client for FastAPI `TestClient` and local Ollama `/api/tags` + `/api/chat`
 
 ---
 
-## 7. Features Deferred Beyond Emergency Phase 1 MVP
+## 7. Features Deferred Beyond Phase 2
 
-- Complete AI/LLM extraction, semantic matching, and automated evaluation engine (Phase 2+)
-- React + Vite + Tailwind CSS frontend UI (Phase 2+)
-- Multi-user authentication / SSO (Phase 1 MVP is a single-user local application; do not expose publicly unauthenticated)
+- React + Vite + Tailwind CSS frontend UI (Phase 3)
+- Multi-user authentication / SSO (single-user local application; do not expose publicly unauthenticated)
 - Schema migration frameworks (Alembic), task queues (Celery/Redis), vector databases (ChromaDB), or Kubernetes
 
 ---

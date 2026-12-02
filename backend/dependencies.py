@@ -5,16 +5,29 @@ from __future__ import annotations
 from collections.abc import Generator
 
 from fastapi import Request
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from backend.database import create_db_engine, create_session_factory
 from core.config import Settings, get_settings
+from core.llm.base import LLMClient, create_llm_client
 
 
 def get_app_settings(request: Request) -> Settings:
     """Return Settings attached to app.state or fallback to cached global settings."""
     settings = getattr(request.app.state, "settings", None)
     return settings if isinstance(settings, Settings) else get_settings()
+
+
+def get_session_factory(request: Request) -> sessionmaker[Session]:
+    """Return bound sessionmaker attached to app.state or create one from settings."""
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        return factory
+    engine = create_db_engine(get_app_settings(request).database_url)
+    factory = create_session_factory(engine)
+    request.app.state.engine = engine
+    request.app.state.session_factory = factory
+    return factory
 
 
 def get_session(request: Request) -> Generator[Session, None, None]:
@@ -36,3 +49,11 @@ def get_session(request: Request) -> Generator[Session, None, None]:
     finally:
         session.close()
         engine.dispose()
+
+
+def get_llm_client(request: Request) -> LLMClient:
+    """Return configured LLMClient (Ollama by default), overridable in tests."""
+    cached = getattr(request.app.state, "llm_client", None)
+    if isinstance(cached, LLMClient):
+        return cached
+    return create_llm_client(get_app_settings(request))

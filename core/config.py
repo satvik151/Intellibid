@@ -30,6 +30,13 @@ def _parse_extensions(raw: str | None) -> tuple[str, ...]:
     return tuple(items) if items else (".pdf", ".xlsx", ".csv")
 
 
+def _parse_bool(raw: str | None, *, default: bool) -> bool:
+    """Parse boolean environment flags cleanly."""
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _build_database_url() -> str:
     """Build SQLAlchemy PostgreSQL connection URL from environment variables."""
     explicit = os.getenv("DATABASE_URL")
@@ -77,13 +84,22 @@ class Settings(BaseModel):
     frontend_origin: str = "http://127.0.0.1:5173"
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, gt=0, le=65535)
-    llm_provider: str | None = None
+    llm_provider: str = "ollama"
     llm_api_key: SecretStr | None = None
-    llm_model: str | None = None
-    llm_timeout_seconds: int = Field(default=60, gt=0)
+    llm_model: str = "qwen3:4b"
+    llm_base_url: str = "http://127.0.0.1:11434"
+    llm_timeout_seconds: int = Field(default=300, gt=0)
     llm_max_retries: int = Field(default=2, ge=0)
+    llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    llm_cache_enabled: bool = True
+    llm_context_size: int = Field(default=8192, ge=512)
     tesseract_cmd: str | None = None
     ocr_available: bool = False
+
+    @property
+    def llm_requires_api_key(self) -> bool:
+        """Return False for local Ollama inference and True for hosted providers."""
+        return self.llm_provider.strip().lower() != "ollama"
 
     @classmethod
     def from_env(cls, *, load_dotenv_file: bool = True) -> Settings:
@@ -96,6 +112,9 @@ class Settings(BaseModel):
         raw_key = os.getenv("LLM_API_KEY")
         llm_api_key = SecretStr(raw_key.strip()) if raw_key and raw_key.strip() else None
         tesseract_cmd = (os.getenv("TESSERACT_CMD") or "").strip() or None
+        llm_provider = (os.getenv("LLM_PROVIDER") or "").strip() or "ollama"
+        llm_model = (os.getenv("LLM_MODEL") or "").strip() or "qwen3:4b"
+        llm_base_url = (os.getenv("LLM_BASE_URL") or "").strip() or "http://127.0.0.1:11434"
 
         return cls(
             database_url=_build_database_url(),
@@ -110,11 +129,15 @@ class Settings(BaseModel):
             frontend_origin=os.getenv("FRONTEND_ORIGIN", "http://127.0.0.1:5173"),
             api_host=os.getenv("API_HOST", "127.0.0.1"),
             api_port=int(os.getenv("API_PORT", "8000")),
-            llm_provider=(os.getenv("LLM_PROVIDER") or "").strip() or None,
+            llm_provider=llm_provider,
             llm_api_key=llm_api_key,
-            llm_model=(os.getenv("LLM_MODEL") or "").strip() or None,
-            llm_timeout_seconds=int(os.getenv("LLM_TIMEOUT_SECONDS", "60")),
+            llm_model=llm_model,
+            llm_base_url=llm_base_url.rstrip("/"),
+            llm_timeout_seconds=int(os.getenv("LLM_TIMEOUT_SECONDS", "300")),
             llm_max_retries=int(os.getenv("LLM_MAX_RETRIES", "2")),
+            llm_temperature=float(os.getenv("LLM_TEMPERATURE", "0")),
+            llm_cache_enabled=_parse_bool(os.getenv("LLM_CACHE_ENABLED"), default=True),
+            llm_context_size=int(os.getenv("LLM_CONTEXT_SIZE", "8192")),
             tesseract_cmd=tesseract_cmd,
             ocr_available=_detect_ocr_available(tesseract_cmd),
         )
@@ -135,9 +158,14 @@ class Settings(BaseModel):
             "ocr_available": self.ocr_available,
             "llm_provider": self.llm_provider,
             "llm_model": self.llm_model,
+            "llm_base_url": self.llm_base_url,
             "llm_api_key_configured": self.llm_api_key is not None,
+            "llm_requires_api_key": self.llm_requires_api_key,
             "llm_timeout_seconds": self.llm_timeout_seconds,
             "llm_max_retries": self.llm_max_retries,
+            "llm_temperature": self.llm_temperature,
+            "llm_cache_enabled": self.llm_cache_enabled,
+            "llm_context_size": self.llm_context_size,
         }
 
 

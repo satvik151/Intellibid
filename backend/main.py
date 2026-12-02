@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from backend.database import create_db_engine, create_session_factory, get_db, init_db
 from backend.dependencies import get_app_settings
 from backend.errors import AppError
-from backend.routers import contractors, documents, projects
+from backend.routers import analysis, contractors, documents, projects
+from backend.services.analysis_service import recover_interrupted_runs
 from core.config import Settings, get_settings
 from core.contracts_v2 import ErrorDetail, ErrorResponse, HealthResponse
 
@@ -34,8 +35,10 @@ def create_app(
         if init_database_on_startup:
             engine = create_db_engine(settings.database_url)
             init_db(engine)
+            session_factory = create_session_factory(engine)
+            recover_interrupted_runs(session_factory)
             app_instance.state.engine = engine
-            app_instance.state.session_factory = create_session_factory(engine)
+            app_instance.state.session_factory = session_factory
         try:
             yield
         finally:
@@ -114,6 +117,7 @@ def create_app(
     app.include_router(projects.router)
     app.include_router(contractors.router)
     app.include_router(documents.router)
+    app.include_router(analysis.router)
 
     return app
 
