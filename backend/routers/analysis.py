@@ -20,11 +20,14 @@ from core.config import Settings
 from core.contracts_v2_eval import (
     AnalysisProgress,
     AnalysisResult,
+    ConflictPatchRequest,
     ContractorEvaluation,
     CriterionCreateManualRequest,
     CriterionPatchRequest,
     FindingReviewRequest,
     FindingReviewResponse,
+    FormulaEvaluateRequest,
+    FormulaEvaluationResult,
     ProjectHistoryResponse,
     RiskFinding,
     TenderAnalysisRecord,
@@ -255,3 +258,34 @@ def unlock_financial_stage(
 ) -> dict[str, Any]:
     """Authorize transition from technical evaluation to financial bid opening (workflow gate)."""
     return analysis_service.unlock_financial_stage(db, project_id, payload, settings)
+
+
+@router.patch(
+    "/api/v2/tender-analyses/{analysis_id}/conflicts/{conflict_id}",
+    response_model=TenderAnalysisRecord,
+)
+def review_tender_conflict(
+    analysis_id: str,
+    conflict_id: str,
+    payload: ConflictPatchRequest,
+    db: Session = Depends(get_db),
+) -> TenderAnalysisRecord:
+    """Persist human conflict review decision, optional selected value, and audit event."""
+    return analysis_service.patch_tender_conflict(db, analysis_id, conflict_id, payload)
+
+
+@router.post(
+    "/api/v2/analyses/{analysis_id}/contractors/{contractor_id}/formulas/{formula_id}/evaluate",
+    response_model=FormulaEvaluationResult,
+)
+def evaluate_contractor_formula(
+    analysis_id: str,
+    contractor_id: str,
+    formula_id: str,
+    payload: FormulaEvaluateRequest,
+    db: Session = Depends(get_db),
+) -> FormulaEvaluationResult:
+    """Safely evaluate a tender formula using Decimal AST inputs and persist result."""
+    return analysis_service.evaluate_contractor_formula(
+        db, analysis_id, contractor_id, formula_id, payload
+    )

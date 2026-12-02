@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from sqlalchemy import select
@@ -28,6 +29,7 @@ from core.contracts_v2 import ParsedDocument
 from core.contracts_v2_eval import (
     AnalysisProgress,
     AnalysisResult,
+    ConflictPatchRequest,
     ContractorEvaluation,
     ContractorFinancialSummary,
     ContractorProfile,
@@ -36,12 +38,16 @@ from core.contracts_v2_eval import (
     EvaluationCriterion,
     FindingReviewRequest,
     FindingReviewResponse,
+    FormulaEvaluateRequest,
+    FormulaEvaluationResult,
+    FormulaSpec,
     ProjectHistoryResponse,
     RiskFinding,
     TenderAnalysisRecord,
     TenderSummary,
 )
 from core.evaluation.engine import evaluate_contractor
+from core.evaluation.formulas import FormulaValidationError, evaluate_formula_spec
 from core.extraction.contractor_extractor import extract_contractor_profile
 from core.extraction.tender_extractor import extract_tender_summary
 from core.llm.base import (
@@ -972,6 +978,7 @@ def get_analysis_result(db: Session, analysis_id: str) -> AnalysisResult:
         risk_summary=dict(payload.get("risk_summary", {})),
         warnings=list(payload.get("warnings", [])),
         model_metadata=dict(payload.get("model_metadata", {})),
+        stage_state=get_stage_status(db, run_row.project_id),
         created_at=run_row.created_at,
         completed_at=completed_at,
     )
@@ -1016,7 +1023,7 @@ def review_finding(
     ce_rows = db.scalars(select(V2ContractorEvaluation)).all()
     for ce_row in ce_rows:
         ev = ContractorEvaluation.model_validate(ce_row.evaluation_payload)
-        for finding in ev.criterion_findings:
+        for finding in [*ev.criterion_findings, *ev.equipment_findings, *ev.personnel_findings]:
             if finding.finding_id != finding_id:
                 continue
             before = finding.model_dump(mode="json")
@@ -1064,21 +1071,6 @@ def review_finding(
 def get_project_history(db: Session, project_id: str) -> ProjectHistoryResponse:
     """Return historical tender analyses, evaluation runs, and review events for a project."""
     _require_project(db, project_id)
-
-    active_run = db.scalar(
-        select(V2EvaluationRun)
-        .where(
-            V2EvaluationRun.project_id == project_id,
-            V2EvaluationRun.status.in_(["queued", "evaluating"]),
-        )
-        .limit(1)
-    )
-    if active_run is not None:
-        raise AppError(
-            409,
-            "EVALUATION_ALREADY_RUNNING",
-            f"Evaluation run '{active_run.id}' is already in progress for this project.",
-        )
     ta_rows = db.scalars(
         select(V2TenderAnalysis)
         .where(V2TenderAnalysis.project_id == project_id)
@@ -1260,3 +1252,157 @@ def unlock_financial_stage(
     )
     db.commit()
     return get_stage_status(db, project_id)
+
+
+def patch_tender_conflict(
+    db: Session,
+    analysis_id: str,
+    conflict_id: str,
+    req: ConflictPatchRequest,
+) -> TenderAnalysisRecord:
+    """Persist human resolution or reopening of a tender inconsistency."""
+    row = db.get(V2TenderAnalysis, analysis_id)
+    if row is None:
+        raise AppError(
+            404, "TENDER_ANALYSIS_NOT_FOUND", f"Tender analysis '{analysis_id}' was not found."
+        )
+
+    payload = dict(row.summary_payload)
+    summary = TenderSummary.model_validate(payload["tender_summary"])
+    target = next((c for c in summary.tender_conflicts if c.conflict_id == conflict_id), None)
+    if target is None:
+        raise AppError(404, "CONFLICT_NOT_FOUND", f"Conflict '{conflict_id}' was not found.")
+
+    if req.selected_value is not None and target.values and req.selected_value not in target.values:
+        raise AppError(
+            400,
+            "INVALID_CONFLICT_SELECTION",
+            f"Selected value '{req.selected_value}' must match one of {target.values}.",
+        )
+
+    before = target.model_dump(mode="json")
+    target.resolution_status = req.resolution_status
+    target.requires_human_review = req.resolution_status != "resolved"
+
+    if req.resolution_status == "resolved" and req.selected_value:
+        topic_l = target.topic.lower()
+        if "budget" in topic_l or "cost" in topic_l:
+            try:
+                summary.estimated_budget = Decimal(req.selected_value)
+            except InvalidOperation:
+                pass
+        elif "date" in topic_l or "deadline" in topic_l:
+            summary.bid_submission_deadline = req.selected_value
+
+    now = _utcnow()
+    payload["criteria_version"] = int(payload.get("criteria_version", 1)) + 1
+    payload["tender_summary"] = summary.model_dump(mode="json")
+    payload["updated_at"] = now.isoformat()
+    row.summary_payload = payload
+
+    db.add(
+        V2ReviewEvent(
+            id=f"rev_{uuid.uuid4().hex[:12]}",
+            project_id=row.project_id,
+            event_type="conflict_reviewed",
+            event_payload={
+                "tender_analysis_id": analysis_id,
+                "conflict_id": conflict_id,
+                "selected_value": req.selected_value,
+                "reviewer_notes": req.reviewer_notes,
+                "before": before,
+                "after": target.model_dump(mode="json"),
+            },
+            created_at=now,
+        )
+    )
+    db.commit()
+    db.refresh(row)
+    return _to_tender_record(row)
+
+
+def evaluate_contractor_formula(
+    db: Session,
+    analysis_id: str,
+    contractor_id: str,
+    formula_id: str,
+    req: FormulaEvaluateRequest,
+) -> FormulaEvaluationResult:
+    """Safely evaluate a tender formula with Decimal inputs and persist result + review event."""
+    run_row = db.get(V2EvaluationRun, analysis_id)
+    if run_row is None:
+        raise AppError(404, "ANALYSIS_NOT_FOUND", f"Analysis '{analysis_id}' was not found.")
+    ce_row = db.scalar(
+        select(V2ContractorEvaluation).where(
+            V2ContractorEvaluation.run_id == analysis_id,
+            V2ContractorEvaluation.contractor_id == contractor_id,
+        )
+    )
+    if ce_row is None:
+        raise AppError(
+            404,
+            "CONTRACTOR_EVALUATION_NOT_FOUND",
+            f"Evaluation for contractor '{contractor_id}' not found in analysis '{analysis_id}'.",
+        )
+
+    tender_summary = TenderSummary.model_validate(run_row.progress_payload["tender_summary"])
+    spec: FormulaSpec | None = next(
+        (f for f in tender_summary.formulas if f.formula_id == formula_id), None
+    )
+    if spec is None:
+        raise AppError(404, "FORMULA_NOT_FOUND", f"Formula '{formula_id}' was not found.")
+
+    parsed_inputs: dict[str, Decimal | None] = {}
+    for var_name, raw in req.inputs.items():
+        if raw is None or str(raw).strip() == "":
+            parsed_inputs[var_name] = None
+            continue
+        try:
+            parsed_inputs[var_name] = Decimal(str(raw).strip())
+        except InvalidOperation as exc:
+            raise AppError(
+                400,
+                "INVALID_FORMULA_INPUT",
+                f"Variable '{var_name}' value '{raw}' is not a valid decimal number.",
+            ) from exc
+
+    parsed_threshold: Decimal | None = None
+    if req.threshold is not None and str(req.threshold).strip() != "":
+        try:
+            parsed_threshold = Decimal(str(req.threshold).strip())
+        except InvalidOperation as exc:
+            raise AppError(
+                400,
+                "INVALID_FORMULA_INPUT",
+                f"Threshold '{req.threshold}' is not a valid decimal number.",
+            ) from exc
+
+    try:
+        result = evaluate_formula_spec(spec, inputs=parsed_inputs, threshold=parsed_threshold)
+    except FormulaValidationError as exc:
+        raise AppError(400, "INVALID_FORMULA_SPEC", str(exc)) from exc
+
+    ev = ContractorEvaluation.model_validate(ce_row.evaluation_payload)
+    ev.formula_results = [r for r in ev.formula_results if r.formula_id != formula_id] + [result]
+    ce_row.evaluation_payload = ev.model_dump(mode="json")
+
+    now = _utcnow()
+    db.add(
+        V2ReviewEvent(
+            id=f"rev_{uuid.uuid4().hex[:12]}",
+            project_id=run_row.project_id,
+            event_type="formula_evaluated",
+            event_payload={
+                "analysis_id": analysis_id,
+                "contractor_id": contractor_id,
+                "formula_id": formula_id,
+                "inputs": req.inputs,
+                "threshold": req.threshold,
+                "reviewer_notes": req.reviewer_notes,
+                "result": result.model_dump(mode="json"),
+            },
+            created_at=now,
+        )
+    )
+    db.commit()
+    return result

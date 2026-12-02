@@ -217,3 +217,7 @@ class HealthResponse(BaseModel):
     database_connected: bool
     ocr_available: bool
     max_contractors_per_project: int
+    allowed_extensions: list[str] = Field(default_factory=list)
+    llm_model: str | None = None
+    ollama_available: bool | None = None
+    embedding_backend: str | None = None

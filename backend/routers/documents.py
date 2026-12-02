@@ -314,6 +314,22 @@ async def upload_document(
     return _process_and_persist_document(db, doc_record, settings, use_cache=True)
 
 
+def _document_metadata_with_context(
+    db: Session,
+    doc: V2UploadedDocument,
+) -> DocumentMetadata:
+    """Resolve stage lock and unlocked parsed metadata for a document."""
+    restricted = _is_doc_stage_locked(db, doc)
+    parsed_doc: ParsedDocument | None = None
+    if not restricted:
+        parsed_row = db.scalar(
+            select(V2ParsedDocument).where(V2ParsedDocument.document_id == doc.id)
+        )
+        if parsed_row is not None:
+            parsed_doc = ParsedDocument.model_validate(parsed_row.parsed_payload)
+    return _to_document_metadata(doc, parsed_doc=parsed_doc, stage_restricted=restricted)
+
+
 @router.get("/api/v2/projects/{project_id}/documents", response_model=list[DocumentMetadata])
 def list_project_documents(
     project_id: str,
@@ -327,7 +343,7 @@ def list_project_documents(
         .order_by(V2UploadedDocument.created_at.asc())
     )
     docs = db.scalars(stmt).all()
-    return [_to_document_metadata(doc) for doc in docs]
+    return [_document_metadata_with_context(db, doc) for doc in docs]
 
 
 @router.get("/api/v2/documents/{document_id}", response_model=DocumentMetadata)
@@ -337,7 +353,7 @@ def get_document_metadata(
 ) -> DocumentMetadata:
     """Retrieve metadata and processing status for an uploaded document."""
     doc = _require_document(db, document_id)
-    return _to_document_metadata(doc)
+    return _document_metadata_with_context(db, doc)
 
 
 @router.get("/api/v2/documents/{document_id}/content")
@@ -404,9 +420,13 @@ def get_document_boq_paginated(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
     row_class: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    section: str | None = Query(default=None),
+    missing_rate: bool | None = Query(default=None),
+    spec: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Return paginated BOQ items for large workbooks without loading huge overviews."""
+    """Return paginated and filtered BOQ items for large workbooks."""
     doc = _require_document(db, document_id)
     _assert_document_unlocked(db, doc)
     parsed = db.scalar(select(V2ParsedDocument).where(V2ParsedDocument.document_id == document_id))
@@ -414,8 +434,39 @@ def get_document_boq_paginated(
         raise AppError(404, "PARSED_DOCUMENT_NOT_FOUND", f"No parsed output for '{document_id}'.")
     pd_doc = ParsedDocument.model_validate(parsed.parsed_payload)
     items, _ = extract_boq_items_from_documents([pd_doc])
+    sections = sorted(
+        {i.section_path or i.section_title for i in items if (i.section_path or i.section_title)}
+    )
     if row_class:
         items = [i for i in items if i.row_classification == row_class]
+    if section:
+        sec_l = section.strip().lower()
+        items = [i for i in items if sec_l in ((i.section_path or i.section_title or "").lower())]
+    if missing_rate is True:
+        items = [
+            i
+            for i in items
+            if i.row_classification == "work_item" and (i.is_blank_rate or i.estimated_rate is None)
+        ]
+    elif missing_rate is False:
+        items = [i for i in items if i.estimated_rate is not None and not i.is_blank_rate]
+    if spec:
+        spec_l = spec.strip().lower()
+        items = [
+            i
+            for i in items
+            if spec_l in str(i.extracted_specs).lower() or spec_l in i.description.lower()
+        ]
+    if search:
+        q_l = search.strip().lower()
+        items = [
+            i
+            for i in items
+            if q_l in i.description.lower()
+            or q_l in (i.item_number or "").lower()
+            or q_l in (i.composite_item_id or "").lower()
+            or q_l in (i.section_path or "").lower()
+        ]
     total = len(items)
     sliced: list[BOQItem] = items[offset : offset + limit]
     return {
@@ -423,6 +474,7 @@ def get_document_boq_paginated(
         "offset": offset,
         "limit": limit,
         "total_items": total,
+        "sections": sections[:200],
         "items": [i.model_dump(mode="json") for i in sliced],
     }
 
@@ -437,3 +489,78 @@ def reprocess_document(
     doc = _require_document(db, document_id)
     _assert_document_unlocked(db, doc)
     return _process_and_persist_document(db, doc, settings, use_cache=False)
+
+
+@router.post(
+    "/api/v2/projects/{project_id}/import-real-world-sample",
+    response_model=list[DocumentMetadata],
+    status_code=status.HTTP_201_CREATED,
+)
+def import_real_world_hospital_sample(
+    project_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> list[DocumentMetadata]:
+    """Import unmodified JSBCCL/65/2026-27 source files from the local allowlisted folder."""
+    from core.config import REPO_ROOT
+
+    _require_project(db, project_id)
+    sample_dir = REPO_ROOT / "data" / "real_world" / "JSBCCL_65_2026_27"
+    allowlisted = [
+        ("65SBD.pdf", "tender"),
+        ("BOQ_164128.xls", "boq"),
+    ]
+    imported: list[DocumentMetadata] = []
+    for filename, doc_type in allowlisted:
+        src = sample_dir / filename
+        if not src.is_file():
+            raise AppError(
+                404,
+                "REAL_WORLD_SAMPLE_MISSING",
+                f"Real-world tender source file '{filename}' is not present locally.",
+            )
+        content = src.read_bytes()
+        existing_bytes = (
+            db.scalar(
+                select(func.coalesce(func.sum(V2UploadedDocument.size_bytes), 0)).where(
+                    V2UploadedDocument.project_id == project_id
+                )
+            )
+            or 0
+        )
+        safe_name, ext, media_type = validate_upload_bytes(
+            filename=filename,
+            content=content,
+            settings=settings,
+            existing_project_bytes=int(existing_bytes),
+        )
+        doc_id = f"doc_{uuid.uuid4().hex[:12]}"
+        rel_path, _ = save_uploaded_bytes(
+            storage_root=settings.storage_root,
+            project_id=project_id,
+            document_id=doc_id,
+            extension=ext,
+            content=content,
+        )
+        now = datetime.now(UTC)
+        doc_record = V2UploadedDocument(
+            id=doc_id,
+            project_id=project_id,
+            contractor_id=None,
+            original_filename=safe_name,
+            storage_path=rel_path,
+            document_type=doc_type,
+            media_type=media_type,
+            size_bytes=len(content),
+            processing_status="pending",
+            content_hash=compute_sha256(content),
+            page_count=None,
+            error_message=None,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(doc_record)
+        db.commit()
+        db.refresh(doc_record)
+        imported.append(_process_and_persist_document(db, doc_record, settings, use_cache=True))
+    return imported

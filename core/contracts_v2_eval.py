@@ -570,3 +570,19 @@ class ProjectHistoryResponse(BaseModel):
     tender_analyses: list[dict[str, Any]] = Field(default_factory=list)
     evaluation_runs: list[dict[str, Any]] = Field(default_factory=list)
     review_events: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ConflictPatchRequest(BaseModel):
+    """Human review update for a detected tender inconsistency."""
+
+    resolution_status: RiskResolutionStatus
+    selected_value: str | None = None
+    reviewer_notes: str | None = None
+
+
+class FormulaEvaluateRequest(BaseModel):
+    """Validated Decimal variable inputs for safe AST formula evaluation."""
+
+    inputs: dict[str, str | None] = Field(default_factory=dict)
+    threshold: str | None = None
+    reviewer_notes: str | None = None

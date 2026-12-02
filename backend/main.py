@@ -99,7 +99,11 @@ def create_app(
         db: Session = Depends(get_db),
         app_settings: Settings = Depends(get_app_settings),
     ) -> HealthResponse:
-        """Check API availability, database connectivity, and OCR capability."""
+        """Check API availability, database connectivity, OCR, Ollama, and embedding status."""
+        import importlib.util
+
+        import httpx
+
         db_ok = False
         try:
             db.execute(text("SELECT 1"))
@@ -107,11 +111,32 @@ def create_app(
         except Exception:
             db_ok = False
 
+        ollama_ok: bool | None = None
+        if app_settings.llm_provider.strip().lower() == "ollama":
+            try:
+                resp = httpx.get(
+                    f"{app_settings.llm_base_url.rstrip('/')}/api/tags",
+                    timeout=1.0,
+                )
+                ollama_ok = resp.status_code == 200
+            except Exception:
+                ollama_ok = False
+
+        emb_backend = "unavailable"
+        if importlib.util.find_spec("sentence_transformers") is not None:
+            emb_backend = "sentence_transformers"
+        elif importlib.util.find_spec("onnxruntime") is not None:
+            emb_backend = "onnxruntime"
+
         return HealthResponse(
             status="ok" if db_ok else "degraded",
             database_connected=db_ok,
             ocr_available=app_settings.ocr_available,
             max_contractors_per_project=app_settings.max_contractors_per_project,
+            allowed_extensions=list(app_settings.allowed_extensions),
+            llm_model=app_settings.llm_model,
+            ollama_available=ollama_ok,
+            embedding_backend=emb_backend,
         )
 
     app.include_router(projects.router)
