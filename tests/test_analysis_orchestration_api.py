@@ -204,7 +204,10 @@ def test_phase2_e2e_workflow_criteria_review_and_finding_override(tmp_path: Path
                     files={
                         "file": (
                             "tender.pdf",
-                            _pdf_bytes("Tender Ref NHAI/2026/FLY-04. Concrete M30. 18 months."),
+                            _pdf_bytes(
+                                "Tender Ref NHAI/2026/FLY-04. Estimated Budget: Rs. 1,00,00,000. "
+                                "Concrete M30. 18 months."
+                            ),
                             "application/pdf",
                         )
                     },
@@ -255,7 +258,10 @@ def test_phase2_e2e_workflow_criteria_review_and_finding_override(tmp_path: Path
                 files={
                     "file": (
                         "alpha.pdf",
-                        _pdf_bytes("Concrete grade M30. ISO 9001 Certificate attached. 18 months."),
+                        _pdf_bytes(
+                            "Quoted Total: Rs. 98,00,000. Concrete grade M30. "
+                            "ISO 9001 Certificate attached. 18 months."
+                        ),
                         "application/pdf",
                     )
                 },
@@ -266,7 +272,10 @@ def test_phase2_e2e_workflow_criteria_review_and_finding_override(tmp_path: Path
                 files={
                     "file": (
                         "gamma.pdf",
-                        _pdf_bytes("Concrete grade M30. ISO 9001 Certificate attached. 18 months."),
+                        _pdf_bytes(
+                            "Quoted Total: Rs. 98,00,000. Concrete grade M30. "
+                            "ISO 9001 Certificate attached. 18 months."
+                        ),
                         "application/pdf",
                     )
                 },
@@ -277,7 +286,10 @@ def test_phase2_e2e_workflow_criteria_review_and_finding_override(tmp_path: Path
                 files={
                     "file": (
                         "beta.pdf",
-                        _pdf_bytes("Concrete grade M25 proposed. Completion in 24 months."),
+                        _pdf_bytes(
+                            "Quoted Total: Rs. 1,15,00,000. Concrete grade M25 proposed. "
+                            "Completion in 24 months."
+                        ),
                         "application/pdf",
                     )
                 },

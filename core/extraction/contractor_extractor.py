@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -10,7 +11,7 @@ from core.contracts_v2 import ParsedDocument, SourceReference
 from core.contracts_v2_eval import ContractorProfile, TaxInclusion
 from core.extraction.boq_extractor import extract_boq_items_from_documents
 from core.extraction.evidence import validate_source_references
-from core.financial.calculations import parse_decimal_amount
+from core.financial.normalization import ground_monetary_field
 from core.llm.base import LLMClient, load_prompt
 from core.parsing.chunking import build_context_chunks
 
@@ -114,12 +115,62 @@ def extract_contractor_profile(
             extra_cache_key=f"{contractor_id}:{chunk.chunk_id}",
         )
 
+        valid_refs, ref_warnings = validate_source_references(
+            extracted.source_references, parsed_docs
+        )
+        profile.warnings.extend(ref_warnings)
+        profile.source_references.extend(valid_refs)
+
+        fallback_chunk_refs = [
+            SourceReference(
+                document_id=s.source.document_id,
+                filename=s.source.filename,
+                page_no=s.source.page_no,
+                sheet_name=s.source.sheet_name,
+                row_start=s.source.row_start,
+                row_end=s.source.row_end,
+                source_text=s.text,
+            )
+            for s in chunk.segments
+        ]
+        for field_name, field_refs in extracted.field_evidence.items():
+            valid_f_refs, f_warnings = validate_source_references(field_refs, parsed_docs)
+            profile.warnings.extend(f_warnings)
+            if valid_f_refs:
+                profile.field_evidence.setdefault(field_name, []).extend(valid_f_refs)
+
+        def _ground_money(
+            concept: str,
+            raw_val: str | float | None,
+            field_key: str,
+        ) -> Decimal | None:
+            if raw_val is None:
+                return None
+            explicit_field_refs = extracted.field_evidence.get(field_key)
+            if explicit_field_refs:
+                refs_to_use = profile.field_evidence.get(field_key, [])
+            else:
+                refs_to_use = fallback_chunk_refs
+            grounded = ground_monetary_field(
+                concept=concept,  # type: ignore[arg-type]
+                raw_model_value=raw_val,
+                source_references=refs_to_use,
+                parsed_docs=parsed_docs,
+                default_currency=profile.currency,
+            )
+            profile.warnings.extend(grounded.correction_warnings)
+            if grounded.source_references:
+                profile.field_evidence.setdefault(field_key, []).extend(grounded.source_references)
+            return grounded.value
+
         if profile.quoted_amount is None and extracted.quoted_amount is not None:
-            profile.quoted_amount = parse_decimal_amount(extracted.quoted_amount)
+            profile.quoted_amount = _ground_money(
+                "quoted_total", extracted.quoted_amount, "quoted_amount"
+            )
         if extracted.currency:
             profile.currency = extracted.currency
         if profile.tax_amount is None and extracted.tax_amount is not None:
-            profile.tax_amount = parse_decimal_amount(extracted.tax_amount)
+            profile.tax_amount = _ground_money("taxes", extracted.tax_amount, "tax_amount")
         if profile.tax_inclusion == "unavailable" and extracted.tax_inclusion != "unavailable":
             profile.tax_inclusion = extracted.tax_inclusion
         elif (
@@ -131,13 +182,19 @@ def extract_contractor_profile(
             profile.warnings.append("Conflicting tax inclusion statements across contractor docs.")
 
         if profile.discount_amount is None and extracted.discount_amount is not None:
-            profile.discount_amount = parse_decimal_amount(extracted.discount_amount)
+            profile.discount_amount = _ground_money(
+                "discounts", extracted.discount_amount, "discount_amount"
+            )
         if profile.additional_charges is None and extracted.additional_charges is not None:
-            profile.additional_charges = parse_decimal_amount(extracted.additional_charges)
+            profile.additional_charges = _ground_money(
+                "additional_charges", extracted.additional_charges, "additional_charges"
+            )
         if profile.years_of_experience is None and extracted.years_of_experience is not None:
             profile.years_of_experience = extracted.years_of_experience
         if profile.annual_turnover is None and extracted.annual_turnover is not None:
-            profile.annual_turnover = parse_decimal_amount(extracted.annual_turnover)
+            profile.annual_turnover = _ground_money(
+                "annual_turnover", extracted.annual_turnover, "annual_turnover"
+            )
         if profile.turnover_period is None and extracted.turnover_period:
             profile.turnover_period = extracted.turnover_period
         if profile.proposed_duration is None and extracted.proposed_duration is not None:
@@ -156,18 +213,6 @@ def extract_contractor_profile(
         _extend_unique(profile.qualifications, extracted.qualifications)
         _extend_unique(profile.exclusions, extracted.exclusions)
         _extend_unique(profile.commercial_terms, extracted.commercial_terms)
-
-        valid_refs, ref_warnings = validate_source_references(
-            extracted.source_references, parsed_docs
-        )
-        profile.warnings.extend(ref_warnings)
-        profile.source_references.extend(valid_refs)
-
-        for field_name, field_refs in extracted.field_evidence.items():
-            valid_f_refs, f_warnings = validate_source_references(field_refs, parsed_docs)
-            profile.warnings.extend(f_warnings)
-            if valid_f_refs:
-                profile.field_evidence.setdefault(field_name, []).extend(valid_f_refs)
 
     profile.warnings = list(dict.fromkeys(profile.warnings))
     return profile

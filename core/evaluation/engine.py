@@ -22,6 +22,7 @@ from core.contracts_v2_eval import (
     ScopeEvaluationFinding,
     TenderSummary,
 )
+from core.evaluation.scope_precedence import ScopeSignal, resolve_scope_precedence
 from core.extraction.evidence import validate_source_references
 from core.financial.calculations import (
     compare_durations,
@@ -423,9 +424,19 @@ def evaluate_contractor(
             valid_ev, ev_warnings = validate_source_references(judged.evidence, contractor_docs)
             warnings.extend(ev_warnings)
 
-            final_scope_status = judged.scope_status
-            if final_scope_status == "Not Found" and incomplete_processing:
-                final_scope_status = "Unclear"
+            signals = [
+                ScopeSignal(
+                    status=judged.scope_status,
+                    reason=judged.reason,
+                    source=ev_ref,
+                    is_relevant=True,
+                )
+                for ev_ref in (valid_ev or [None])
+            ]
+            resolved_scope = resolve_scope_precedence(
+                signals, incomplete_processing=incomplete_processing
+            )
+            final_scope_status = resolved_scope.status
 
             scope_findings.append(
                 ScopeEvaluationFinding(
@@ -433,11 +444,12 @@ def evaluate_contractor(
                     criterion_id=criterion.criterion_id,
                     contractor_id=contractor_profile.contractor_id,
                     status=final_scope_status,
-                    reason=judged.reason,
-                    evidence=valid_ev,
+                    reason=resolved_scope.reason,
+                    evidence=resolved_scope.evidence,
+                    rule_flags=resolved_scope.rule_flags,
                     requires_human_review=judged.requires_human_review
                     or bool(ev_warnings)
-                    or final_scope_status in {"Partial", "Excluded", "Unclear"},
+                    or resolved_scope.requires_human_review,
                 )
             )
             criterion_findings.append(

@@ -17,7 +17,7 @@ from core.contracts_v2_eval import (
 )
 from core.extraction.boq_extractor import extract_boq_items_from_documents
 from core.extraction.evidence import validate_source_references
-from core.financial.calculations import parse_decimal_amount
+from core.financial.normalization import ground_monetary_field, normalize_monetary_text
 from core.llm.base import LLMClient, load_prompt
 from core.parsing.chunking import build_context_chunks
 
@@ -163,10 +163,45 @@ def extract_tender_summary(
                 summary_fields["project_description"], extracted.project_description
             )
 
+        valid_chunk_refs, ref_warnings = validate_source_references(
+            extracted.source_references, parsed_docs
+        )
+        warnings.extend(ref_warnings)
+        summary_refs.extend(valid_chunk_refs)
+
         if extracted.estimated_budget is not None and summary_fields["estimated_budget"] is None:
-            parsed_budget = parse_decimal_amount(extracted.estimated_budget)
-            if parsed_budget is not None:
-                summary_fields["estimated_budget"] = parsed_budget
+            budget_refs = valid_chunk_refs or (
+                [
+                    SourceReference(
+                        document_id=s.source.document_id,
+                        filename=s.source.filename,
+                        page_no=s.source.page_no,
+                        sheet_name=s.source.sheet_name,
+                        row_start=s.source.row_start,
+                        row_end=s.source.row_end,
+                        source_text=s.text,
+                    )
+                    for s in chunk.segments
+                ]
+                if not extracted.source_references
+                else []
+            )
+            grounded_budget = ground_monetary_field(
+                concept="estimated_budget",
+                raw_model_value=extracted.estimated_budget,
+                source_references=budget_refs,
+                parsed_docs=parsed_docs,
+                default_currency=currency,
+            )
+            warnings.extend(grounded_budget.correction_warnings)
+            if grounded_budget.value is not None:
+                summary_fields["estimated_budget"] = grounded_budget.value
+            elif not grounded_budget.needs_review:
+                parsed_budget = normalize_monetary_text(
+                    str(extracted.estimated_budget), default_currency=currency
+                ).value
+                if parsed_budget is not None:
+                    summary_fields["estimated_budget"] = parsed_budget
 
         if (
             extracted.completion_duration is not None
@@ -184,12 +219,6 @@ def extract_tender_summary(
             summary_fields[text_key] = _merge_text_field(
                 summary_fields[text_key], getattr(extracted, text_key)
             )
-
-        valid_chunk_refs, ref_warnings = validate_source_references(
-            extracted.source_references, parsed_docs
-        )
-        warnings.extend(ref_warnings)
-        summary_refs.extend(valid_chunk_refs)
 
         for item in extracted.criteria:
             valid_crit_refs, crit_ref_warnings = validate_source_references(

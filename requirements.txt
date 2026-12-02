@@ -12,3 +12,13 @@ python-multipart==0.0.20
 pytesseract==0.3.13
 pillow==11.2.1
 httpx==0.28.1
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+torch==2.15.0
+transformers==5.25.0
+tokenizers==0.23.3
+huggingface-hub==2.5.0
+safetensors==0.8.0
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
