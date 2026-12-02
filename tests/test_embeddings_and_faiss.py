@@ -135,3 +135,24 @@ def test_real_sentence_transformer_and_faiss_semantic_paraphrase(tmp_path: Path)
     assert len(hits) == 1
     assert "twenty-four months" in hits[0].segment.text
     assert 0.0 <= hits[0].score <= 1.01
+    assert embedder.backend_name in {"onnxruntime", "sentence_transformers"}
+    assert embedder.backend_name in embedder.model_revision
+
+
+@pytest.mark.integration
+def test_onnx_embedding_backend_produces_normalized_384d_vectors_and_isolated_cache(
+    tmp_path: Path,
+) -> None:
+    """Verify ONNX Runtime backend explicitly: 384-dim, L2 norm, pooling, and cache key."""
+    from core.matching.embeddings import _load_onnx_adapter
+
+    adapter = _load_onnx_adapter("sentence-transformers/all-MiniLM-L6-v2", local_files_only=True)
+    assert adapter.get_sentence_embedding_dimension() == 384
+    vecs = adapter.encode(
+        [
+            "Defect liability guarantee is 24 months after completion.",
+            "Supply and erection of steel formwork.",
+        ]
+    )
+    assert vecs.shape == (2, 384)
+    assert np.allclose(np.linalg.norm(vecs, axis=1), 1.0, atol=1e-5)

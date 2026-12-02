@@ -273,8 +273,13 @@ class SentenceTransformerEmbedder:
         self.local_files_only = local_files_only
         self._cache = _DiskEmbeddingCache(cache_dir=cache_dir, enabled=cache_dir is not None)
         self._model = self._load_or_get_model()
+        self.backend_name = (
+            "onnxruntime"
+            if isinstance(self._model, _OnnxSentenceTransformerAdapter)
+            else "sentence_transformers"
+        )
         self.dimension = int(self._model.get_sentence_embedding_dimension())
-        self.model_revision = self._extract_revision(self._model)
+        self.model_revision = f"{self._extract_revision(self._model)}:{self.backend_name}"
 
     def _load_or_get_model(self):
         key = (self.model_name, self.device)

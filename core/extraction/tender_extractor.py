@@ -93,11 +93,25 @@ def extract_tender_summary(
     max_chunks: int | None = None,
 ) -> tuple[TenderSummary, dict[str, Any]]:
     """Extract TenderSummary and dynamic criteria from tender and BOQ documents only."""
+    # BOQ spreadsheet rows are extracted deterministically via extract_boq_items_from_documents;
+    # keep only narrative/PDF text and workbook metadata banners for LLM criterion extraction.
+    llm_docs: list[ParsedDocument] = []
+    for doc in parsed_docs:
+        kept_segs = [
+            seg
+            for seg in doc.text_segments
+            if seg.kind != "spreadsheet_row"
+            or (isinstance(seg.metadata, dict) and seg.metadata.get("row_band") == "metadata")
+        ]
+        if kept_segs:
+            llm_docs.append(doc.model_copy(update={"text_segments": kept_segs}))
+
     system_prompt, prompt_version = load_prompt("tender_extract_v2.md")
     plan = build_context_chunks(
-        parsed_docs,
+        llm_docs,
         context_size=context_size,
         max_chunks=max_chunks,
+        max_chunk_chars=3200,
     )
 
     warnings: list[str] = list(plan.warnings)

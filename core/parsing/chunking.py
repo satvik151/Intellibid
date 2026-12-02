@@ -61,10 +61,13 @@ def build_context_chunks(
     schema_tokens: int = 1200,
     output_tokens: int = 1500,
     max_chunks: int | None = None,
+    max_chunk_chars: int | None = None,
 ) -> ChunkingPlan:
     """Split parsed documents into context-budgeted chunks without silent truncation."""
     available_tokens = max(512, context_size - system_tokens - schema_tokens - output_tokens)
     char_budget = available_tokens * 3
+    if max_chunk_chars is not None and max_chunk_chars > 0:
+        char_budget = min(char_budget, max_chunk_chars)
 
     all_chunks: list[DocumentChunk] = []
     warnings: list[str] = []

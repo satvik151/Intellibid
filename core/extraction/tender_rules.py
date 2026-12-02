@@ -71,21 +71,47 @@ def _detect_conflicts(docs: list[ParsedDocument]) -> list[TenderConflict]:
     date_candidates: list[tuple[str, str, SourceReference]] = []
 
     for doc in docs:
+        active_est_col: dict[int | None, int | None] = {}
         for seg in doc.text_segments:
             if _is_noise_segment(seg):
                 continue
             txt = seg.text
+            p_key = seg.source.page_no
+
+            if seg.kind == "table_row":
+                cells = [p.strip() for p in txt.split("|")]
+                low_cells = [" ".join(c.lower().split()) for c in cells]
+                est_idx = next(
+                    (
+                        i
+                        for i, hc in enumerate(low_cells)
+                        if any(
+                            k in hc
+                            for k in (
+                                "amount in (rs)",
+                                "approximate value of work",
+                                "estimated cost",
+                                "estimated budget",
+                            )
+                        )
+                    ),
+                    None,
+                )
+                if est_idx is not None:
+                    active_est_col[p_key] = est_idx
+                elif active_est_col.get(p_key) is not None:
+                    col_i = active_est_col[p_key]
+                    if col_i is not None and col_i < len(cells):
+                        raw_cell = cells[col_i].strip()
+                        norm = normalize_monetary_text(raw_cell)
+                        if norm.value is not None and norm.value >= Decimal("1000000"):
+                            est_candidates.append((norm.value, raw_cell, seg.source))
+
             for m in _ESTIMATE_AMT_RE.finditer(txt):
                 raw_amt = m.group(1)
                 norm = normalize_monetary_text(raw_amt)
                 if norm.value is not None and norm.value >= Decimal("1000000"):
                     est_candidates.append((norm.value, raw_amt.strip(), seg.source))
-            if "amount in (rs)" in txt.lower() or "approximate value of work" in txt.lower():
-                for m_num in _BARE_LARGE_RUPEE_RE.finditer(txt):
-                    norm = normalize_monetary_text(m_num.group(1))
-                    if norm.value is not None and norm.value >= Decimal("100000000"):
-                        if not any(v == norm.value for v, _, _ in est_candidates):
-                            est_candidates.append((norm.value, m_num.group(1), seg.source))
 
             for m_dt in _DATE_EVENT_RE.finditer(txt):
                 kind = " ".join(m_dt.group("kind").lower().split())
