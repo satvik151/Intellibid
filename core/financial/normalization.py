@@ -299,16 +299,22 @@ def _claimed_by_other_concept(
 def _collect_evidence_text(
     valid_refs: list[SourceReference],
     parsed_docs: list[ParsedDocument],
+    *,
+    default_currency: str = "INR",
 ) -> list[tuple[SourceReference, str]]:
     """Retrieve actual parsed text corresponding to each validated SourceReference."""
     docs_by_id = {d.document_id: d for d in parsed_docs}
     collected: list[tuple[SourceReference, str]] = []
     for ref in valid_refs:
-        if ref.source_text:
+        if ref.source_text and _extract_candidates_from_text(
+            ref.source_text, default_currency=default_currency
+        ):
             collected.append((ref, ref.source_text))
             continue
         doc = docs_by_id.get(ref.document_id)
         if doc is None:
+            if ref.source_text:
+                collected.append((ref, ref.source_text))
             continue
         segs = doc.text_segments
         if ref.page_no is not None:
@@ -320,9 +326,16 @@ def _collect_evidence_text(
                 if (ref.sheet_name is None or s.source.sheet_name == ref.sheet_name)
                 and (ref.row_start is None or s.source.row_start == ref.row_start)
             ]
+        if ref.source_text:
+            needle = ref.source_text.strip().lower()
+            matching_segs = [s for s in segs if needle in s.text.lower()]
+            if matching_segs:
+                segs = matching_segs
         joined = " ".join(s.text for s in segs)
         if joined:
             collected.append((ref, joined))
+        elif ref.source_text:
+            collected.append((ref, ref.source_text))
     return collected
 
 
@@ -333,6 +346,7 @@ def ground_monetary_field(
     source_references: list[SourceReference],
     parsed_docs: list[ParsedDocument],
     default_currency: str = "INR",
+    allow_omission_recovery: bool = False,
 ) -> NormalizedMoneyValue:
     """Deterministically normalize and verify an LLM monetary value against source text."""
     raw_str = str(raw_model_value).strip() if raw_model_value is not None else None
@@ -363,7 +377,9 @@ def ground_monetary_field(
             correction_warnings=ref_warnings,
         )
 
-    evidence_texts = _collect_evidence_text(valid_refs, parsed_docs)
+    evidence_texts = _collect_evidence_text(
+        valid_refs, parsed_docs, default_currency=default_currency
+    )
     matched_candidates: list[tuple[int, NormalizedMoneyValue, SourceReference]] = []
 
     for ref, excerpt in evidence_texts:
@@ -378,12 +394,21 @@ def ground_monetary_field(
         if positive:
             for s, cand in positive:
                 matched_candidates.append((s, cand, ref))
-        elif len(cands) == 1:
+        elif len(cands) == 1 and not (raw_str is None and allow_omission_recovery):
             start, end, cand = cands[0]
             if not _claimed_by_other_concept(concept, excerpt, start, end):
                 matched_candidates.append((0, cand, ref))
 
     if not matched_candidates:
+        if raw_str is None and allow_omission_recovery:
+            return NormalizedMoneyValue(
+                value=None,
+                currency=default_currency,
+                raw_model_value=None,
+                needs_review=False,
+                source_references=[],
+                correction_warnings=ref_warnings,
+            )
         return NormalizedMoneyValue(
             value=None,
             currency=default_currency,
@@ -422,7 +447,13 @@ def ground_monetary_field(
             f"Corrected {concept} from LLM value '{raw_str}' to verified source value "
             f"'{verified.value}' ({verified.original_source_string})."
         )
+    elif raw_str is None and allow_omission_recovery:
+        warnings.append(
+            f"Recovered {concept} directly from verified source text "
+            f"'{verified.original_source_string}' ({verified.value})."
+        )
 
+    matched_refs = [ref for _, _, ref in matched_candidates]
     return NormalizedMoneyValue(
         value=verified.value,
         currency=verified.currency,
@@ -430,6 +461,8 @@ def ground_monetary_field(
         raw_model_value=raw_str,
         was_corrected=was_corrected,
         needs_review=False,
-        source_references=valid_refs,
+        source_references=list(dict.fromkeys(r.document_id for r in matched_refs))
+        and matched_refs
+        or valid_refs,
         correction_warnings=warnings,
     )

@@ -143,29 +143,36 @@ def extract_contractor_profile(
             concept: str,
             raw_val: str | float | None,
             field_key: str,
+            *,
+            allow_recovery: bool = False,
         ) -> Decimal | None:
-            if raw_val is None:
+            if raw_val is None and not allow_recovery:
                 return None
             explicit_field_refs = extracted.field_evidence.get(field_key)
-            if explicit_field_refs:
-                refs_to_use = profile.field_evidence.get(field_key, [])
-            else:
-                refs_to_use = fallback_chunk_refs
+            refs_to_use = (
+                profile.field_evidence.get(field_key, [])
+                if explicit_field_refs and raw_val is not None
+                else fallback_chunk_refs
+            )
             grounded = ground_monetary_field(
                 concept=concept,  # type: ignore[arg-type]
                 raw_model_value=raw_val,
                 source_references=refs_to_use,
                 parsed_docs=parsed_docs,
                 default_currency=profile.currency,
+                allow_omission_recovery=allow_recovery,
             )
             profile.warnings.extend(grounded.correction_warnings)
             if grounded.source_references:
                 profile.field_evidence.setdefault(field_key, []).extend(grounded.source_references)
             return grounded.value
 
-        if profile.quoted_amount is None and extracted.quoted_amount is not None:
+        if profile.quoted_amount is None:
             profile.quoted_amount = _ground_money(
-                "quoted_total", extracted.quoted_amount, "quoted_amount"
+                "quoted_total",
+                extracted.quoted_amount,
+                "quoted_amount",
+                allow_recovery=True,
             )
         if extracted.currency:
             profile.currency = extracted.currency
@@ -191,9 +198,12 @@ def extract_contractor_profile(
             )
         if profile.years_of_experience is None and extracted.years_of_experience is not None:
             profile.years_of_experience = extracted.years_of_experience
-        if profile.annual_turnover is None and extracted.annual_turnover is not None:
+        if profile.annual_turnover is None:
             profile.annual_turnover = _ground_money(
-                "annual_turnover", extracted.annual_turnover, "annual_turnover"
+                "annual_turnover",
+                extracted.annual_turnover,
+                "annual_turnover",
+                allow_recovery=True,
             )
         if profile.turnover_period is None and extracted.turnover_period:
             profile.turnover_period = extracted.turnover_period

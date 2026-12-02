@@ -154,3 +154,88 @@ def test_ground_monetary_field_rejects_unsupported_llm_number_and_flags_conflict
     assert conflicting.value is None
     assert conflicting.needs_review is True
     assert any("conflicting" in w.lower() for w in conflicting.correction_warnings)
+
+
+def test_ground_monetary_field_recovers_explicit_concept_on_llm_omission() -> None:
+    """Verify explicit concept-anchored Indian amounts recover safely when LLM returns None."""
+    doc = ParsedDocument(
+        document_id="doc_ctr",
+        content_hash="h_c",
+        parser_version="1.0",
+        processing_status="completed",
+        text_segments=[
+            ParsedSegment(
+                segment_id="seg_turn",
+                text="Certified annual turnover for last FY: 75 lakh.",
+                kind="paragraph",
+                source=SourceReference(
+                    document_id="doc_ctr",
+                    filename="bid.pdf",
+                    page_no=1,
+                    source_text="Certified annual turnover for last FY: 75 lakh.",
+                ),
+            )
+        ],
+    )
+    ref = SourceReference(
+        document_id="doc_ctr",
+        filename="bid.pdf",
+        page_no=1,
+        source_text="Certified annual turnover for last FY: 75 lakh.",
+    )
+    recovered = ground_monetary_field(
+        concept="annual_turnover",
+        raw_model_value=None,
+        source_references=[ref],
+        parsed_docs=[doc],
+        allow_omission_recovery=True,
+    )
+    assert recovered.value == Decimal("7500000")
+    assert any("recovered" in w.lower() for w in recovered.correction_warnings)
+
+    # Without an anchored concept keyword, omission recovery must stay None.
+    unanchored = ground_monetary_field(
+        concept="estimated_budget",
+        raw_model_value=None,
+        source_references=[ref],
+        parsed_docs=[doc],
+        allow_omission_recovery=True,
+    )
+    assert unanchored.value is None
+
+
+def test_ground_monetary_field_widens_label_only_source_text_to_verified_page() -> None:
+    """Verify grounding succeeds when LLM quotes only the label in field_evidence source_text."""
+    doc = ParsedDocument(
+        document_id="doc_ctr2",
+        content_hash="h_c2",
+        parser_version="1.0",
+        processing_status="completed",
+        text_segments=[
+            ParsedSegment(
+                segment_id="seg_turn2",
+                text="Certified annual turnover for last FY: 75 lakh.",
+                kind="paragraph",
+                source=SourceReference(
+                    document_id="doc_ctr2",
+                    filename="bid.pdf",
+                    page_no=1,
+                    source_text="Certified annual turnover for last FY: 75 lakh.",
+                ),
+            )
+        ],
+    )
+    label_only_ref = SourceReference(
+        document_id="doc_ctr2",
+        filename="bid.pdf",
+        page_no=1,
+        source_text="Certified annual turnover for last FY",
+    )
+    grounded = ground_monetary_field(
+        concept="annual_turnover",
+        raw_model_value="7500000",
+        source_references=[label_only_ref],
+        parsed_docs=[doc],
+    )
+    assert grounded.value == Decimal("7500000")
+    assert grounded.needs_review is False

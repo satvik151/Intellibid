@@ -169,39 +169,51 @@ def extract_tender_summary(
         warnings.extend(ref_warnings)
         summary_refs.extend(valid_chunk_refs)
 
-        if extracted.estimated_budget is not None and summary_fields["estimated_budget"] is None:
-            budget_refs = valid_chunk_refs or (
-                [
-                    SourceReference(
-                        document_id=s.source.document_id,
-                        filename=s.source.filename,
-                        page_no=s.source.page_no,
-                        sheet_name=s.source.sheet_name,
-                        row_start=s.source.row_start,
-                        row_end=s.source.row_end,
-                        source_text=s.text,
-                    )
-                    for s in chunk.segments
-                ]
-                if not extracted.source_references
-                else []
+        chunk_segment_refs = [
+            SourceReference(
+                document_id=s.source.document_id,
+                filename=s.source.filename,
+                page_no=s.source.page_no,
+                sheet_name=s.source.sheet_name,
+                row_start=s.source.row_start,
+                row_end=s.source.row_end,
+                source_text=s.text,
             )
-            grounded_budget = ground_monetary_field(
-                concept="estimated_budget",
-                raw_model_value=extracted.estimated_budget,
-                source_references=budget_refs,
-                parsed_docs=parsed_docs,
-                default_currency=currency,
-            )
-            warnings.extend(grounded_budget.correction_warnings)
-            if grounded_budget.value is not None:
-                summary_fields["estimated_budget"] = grounded_budget.value
-            elif not grounded_budget.needs_review:
-                parsed_budget = normalize_monetary_text(
-                    str(extracted.estimated_budget), default_currency=currency
-                ).value
-                if parsed_budget is not None:
-                    summary_fields["estimated_budget"] = parsed_budget
+            for s in chunk.segments
+        ]
+        if summary_fields["estimated_budget"] is None:
+            if extracted.estimated_budget is not None:
+                budget_refs = valid_chunk_refs or (
+                    chunk_segment_refs if not extracted.source_references else []
+                )
+                grounded_budget = ground_monetary_field(
+                    concept="estimated_budget",
+                    raw_model_value=extracted.estimated_budget,
+                    source_references=budget_refs,
+                    parsed_docs=parsed_docs,
+                    default_currency=currency,
+                )
+                warnings.extend(grounded_budget.correction_warnings)
+                if grounded_budget.value is not None:
+                    summary_fields["estimated_budget"] = grounded_budget.value
+                elif not grounded_budget.needs_review:
+                    parsed_budget = normalize_monetary_text(
+                        str(extracted.estimated_budget), default_currency=currency
+                    ).value
+                    if parsed_budget is not None:
+                        summary_fields["estimated_budget"] = parsed_budget
+            else:
+                recovered_budget = ground_monetary_field(
+                    concept="estimated_budget",
+                    raw_model_value=None,
+                    source_references=chunk_segment_refs,
+                    parsed_docs=parsed_docs,
+                    default_currency=currency,
+                    allow_omission_recovery=True,
+                )
+                warnings.extend(recovered_budget.correction_warnings)
+                if recovered_budget.value is not None:
+                    summary_fields["estimated_budget"] = recovered_budget.value
 
         if (
             extracted.completion_duration is not None

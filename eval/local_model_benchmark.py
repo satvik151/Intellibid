@@ -72,7 +72,10 @@ def benchmark_model(model_name: str, *, base_url: str, context_size: int = 8192)
                     )
                     grounded_val = summary.estimated_budget
                     # Check raw ungrounded LLM output in warnings if corrected
-                    corrected = any("corrected" in w.lower() for w in summary.warnings)
+                    corrected = any(
+                        "corrected" in w.lower() or "recovered" in w.lower()
+                        for w in summary.warnings
+                    )
                     if grounded_val == case.expected_value:
                         grounded_money_correct += 1
                         if not corrected:
@@ -91,7 +94,10 @@ def benchmark_model(model_name: str, *, base_url: str, context_size: int = 8192)
                         if case.concept == "quoted_total"
                         else profile.annual_turnover
                     )
-                    corrected = any("corrected" in w.lower() for w in profile.warnings)
+                    corrected = any(
+                        "corrected" in w.lower() or "recovered" in w.lower()
+                        for w in profile.warnings
+                    )
                     if grounded_val == case.expected_value:
                         grounded_money_correct += 1
                         if not corrected:
