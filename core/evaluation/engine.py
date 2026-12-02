@@ -24,6 +24,7 @@ from core.contracts_v2_eval import (
 )
 from core.evaluation.evidence_confidence import assess_finding_evidence
 from core.evaluation.scope_precedence import ScopeSignal, resolve_scope_precedence
+from core.evaluation.spec_evaluator import evaluate_specification_criterion
 from core.extraction.evidence import validate_source_references
 from core.financial.calculations import (
     compare_durations,
@@ -618,10 +619,29 @@ def evaluate_contractor(
                     incomplete_processing=incomplete_processing,
                 )
             )
-        elif should_batch_tech:
-            pending_tech_criteria.append((criterion, candidates))
         else:
-            criterion_findings.append(_evaluate_single_tech(criterion, candidates))
+            cand_segs = [
+                ParsedSegment(
+                    segment_id=c.segment_id,
+                    text=c.text,
+                    kind="paragraph",
+                    source=c.source,
+                )
+                for c in candidates
+            ]
+            spec_finding = evaluate_specification_criterion(
+                criterion=criterion,
+                contractor_id=contractor_profile.contractor_id,
+                contractor_docs=contractor_docs,
+                candidate_segments=cand_segs,
+                incomplete_processing=incomplete_processing,
+            )
+            if spec_finding is not None:
+                criterion_findings.append(spec_finding)
+            elif should_batch_tech:
+                pending_tech_criteria.append((criterion, candidates))
+            else:
+                criterion_findings.append(_evaluate_single_tech(criterion, candidates))
 
     # Evaluate remaining semantic technical/commercial criteria in one batch when multiple exist.
     if pending_tech_criteria:

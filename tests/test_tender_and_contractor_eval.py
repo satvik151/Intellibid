@@ -278,22 +278,6 @@ def test_contractor_evaluation_eligibility_technical_scope_and_timeline() -> Non
         ],
     }
 
-    tech_judge_payload = {
-        "status": "Deviation",
-        "observed_value": "M25",
-        "reason": "Submitted concrete grade M25 differs from required M30.",
-        "evidence": [
-            {
-                "document_id": "doc_c1",
-                "filename": "bid_alpha.pdf",
-                "page_no": 1,
-                "source_text": "Concrete grade: M25.",
-            }
-        ],
-        "requires_human_review": True,
-        "clarification_question": "Confirm upgrade to M30 concrete grade.",
-    }
-
     scope_excl_payload = {
         "scope_status": "Excluded",
         "reason": "Bid explicitly states traffic signage is excluded by others.",
@@ -315,10 +299,10 @@ def test_contractor_evaluation_eligibility_technical_scope_and_timeline() -> Non
         "requires_human_review": False,
     }
 
+    # Concrete grade M30 vs M25 now resolves deterministically before LLM calls.
     client = FakeLLMClient(
         responses=[
             profile_payload,
-            tech_judge_payload,
             scope_excl_payload,
             scope_nf_payload,
         ]
