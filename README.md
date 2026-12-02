@@ -1,188 +1,127 @@
-# IntelliBid
+# IntelliBid 2.0
 
-**Automated Construction Bid Leveling & Scope-Gap Detection System (B.Tech CSE Capstone Project)**
+**AI-Powered Construction Tender Analysis & Bid Evaluation System (B.Tech CSE Capstone Project)**
 
-> **Current Status:** Milestone **M1 (In Progress — P02-A Frozen Data Contracts)** — M0 environment setup and the frozen Pydantic v2 data contracts (`core/contracts.py`) are implemented. SQLAlchemy database models, centralized configuration, PDF parsing, extraction, semantic matching, scope-gap detection, API endpoints, and frontend UI logic are not implemented yet.
+> **Current Status:** **Phase 1, Phase 2, Phase 2.1A & Phase 2.1B Complete (Backend & Intelligence Engine Ready)** — Full FastAPI + PostgreSQL backend, PDF/OCR + OOXML `.xlsx` + legacy BIFF8 `.xls` + `.csv` parsing, deterministic monetary/unit/formula/specification/rule engines, hybrid `all-MiniLM-L6-v2` + FAISS retrieval, and local quota-free **Ollama (`qwen3:4b`)** extraction/evaluation are implemented and verified (**189 passing pytest tests**). Phase 3 frontend UI has not been started.
 
 ---
 
-## 1. Problem Statement
+## 1. Problem Statement & Solution Overview
 
-General contractors and estimators frequently receive subcontractor bids in inconsistent, unstructured PDF formats (including scanned documents). Comparing 2–3 competing bids line-by-line against a master trade scope checklist is manual, error-prone, and time-consuming—making it easy to miss exclusions, allowances, reduced quantities, or unquoted scope gaps before awarding a contract.
+Construction tenders frequently distribute complex SBD rules, cross-clauses, equipment/personnel annexures, and legacy `.xls` Bill of Quantities (BOQs) alongside competing contractor bid submissions. Manual comparison across up to 25 bidders easily misses hidden exclusions, modified item dimensions (`10 mm` vs `12 mm`), grade substitutions (`M25` vs `M30`), blank-rate pricing traps, arithmetic mismatches, and Indian-formatted monetary discrepancies (`Rs. 851,74,29,356.00`).
 
-## 2. Proposed Solution
+IntelliBid 2.0 provides an auditable decision-support backend that:
 
-IntelliBid is a planned NLP-based system that will ingest 2–3 subcontractor bid PDFs alongside a master electrical scope checklist, extract structured scope and pricing evidence, semantically match bid line items to master scope items, detect scope gaps with explicit coverage classifications (`Included`, `Partial`, `Excluded`, `Not Found`, `Unclear`), and present evidence-backed comparisons in a web dashboard.
+- Ingests `.pdf` (digital + Tesseract OCR), `.xlsx` (`openpyxl`), legacy binary `.xls` (`xlrd`, macro-free), and `.csv` documents with strict magic-byte signature validation.
+- Extracts tender eligibility, financial formulas (`A * N * 2 - B`), equipment/personnel requirements, conflicts, pricing rules, and technical-before-financial stage gates.
+- Keeps human reviewers in control: extracted criteria require human review/approval before contractor evaluation, findings support overrides, and IntelliBid never issues automatic contract awards.
+- Evaluates contractor submissions with deterministic `Decimal` calculations, hybrid FAISS (`IndexFlatIP`) + lexical retrieval, and bounded local Ollama inference (`qwen3:4b`, zero API keys or external quotas).
+- Preserves page, sheet, cell (`A14`), and verbatim source-text provenance while enforcing the binding `AGENTS.md` scope status precedence (`Excluded > Partial > Unclear > Included`).
 
-## 3. MVP Scope
+---
 
-- **Trade & Division:** Electrical trade — **CSI Division 26**
-- **Document Formats:** English-language digital and scanned PDFs
-- **Comparison Size:** 2–3 subcontractor bids per analysis against a master electrical scope checklist
+## 2. Implemented Capabilities & Documentation Map
 
-## 4. Implementation Status: Implemented vs. Planned
+- **Core Architecture & V2 Scope:** [docs/INTELLIBID_V2_SCOPE.md](docs/INTELLIBID_V2_SCOPE.md), [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md)
+- **Model Benchmarks & Performance:** [docs/MODEL_BENCHMARK.md](docs/MODEL_BENCHMARK.md), [docs/PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md), [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md)
+- **Phase 2.1B Real-World & Procurement Guides:**
+  - [docs/REAL_WORLD_VALIDATION.md](docs/REAL_WORLD_VALIDATION.md) — audit & benchmark metrics on real government tender `JSBCCL/65/2026-27` (`65SBD.pdf` + `BOQ_164128.xls`)
+  - [docs/BOQ_ARCHITECTURE.md](docs/BOQ_ARCHITECTURE.md) — signature checks, legacy BIFF8 `.xls` parsing, header discovery, blank-vs-zero rates, and spec matching
+  - [docs/TENDER_EVALUATION_RULES.md](docs/TENDER_EVALUATION_RULES.md) — conflicts, safe AST formulas, 3-valued condition trees, spec inequalities, and financial stage gating
+  - [docs/API_REFERENCE.md](docs/API_REFERENCE.md) — complete `/api/v2` FastAPI endpoint catalog
 
-### Implemented (M0 & M1 Partial: P02-A)
-- Repository skeleton (`backend/`, `core/`, `frontend/`, `data/`, `eval/`, `prompts/`, `tests/`)
-- Environment configuration (`pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore`)
-- PostgreSQL 16 Docker Compose configuration (`docker-compose.yml`)
-- Binding development rules and status taxonomy (`AGENTS.md`)
-- Environment verification test suite (`tests/test_environment.py`)
-- Frozen Pydantic v2 data contracts (`core/contracts.py`: `Page`, `Chunk`, `BidItem`, `Requirement`, `Status`, `Finding`) and contract tests (`tests/test_contracts.py`)
+---
 
-### Planned (Remaining M1 & Milestones M2–M10 — Not Yet Implemented)
-- **M1 (remaining):** Database schema (SQLAlchemy + PostgreSQL) and centralized configuration (`config.py`)
-- **M2:** PDF parsing and OCR pipeline (`PyMuPDF` + `pytesseract`)
-- **M3:** Structured bid and master scope extraction
-- **M4:** Semantic matching (`sentence-transformers` `all-MiniLM-L6-v2` + `FAISS IndexFlatIP`)
-- **M5:** Scope-gap classification and precedence logic
-- **M6:** Versioned LLM prompt integration and evidence verification
-- **M7:** FastAPI backend API endpoints
-- **M8:** React + Vite + Tailwind CSS comparison dashboard
-- **M9:** End-to-end integration and evaluation harness (`eval/`)
-- **M10:** Final validation, benchmarking, and capstone demo polish
+## 3. Approved Technology Stack
 
-## 5. Approved Technology Stack
+- **Language & Runtime:** Python 3.13 (`3.11+` supported)
+- **Backend & Validation:** FastAPI `0.115.12`, Pydantic `2.14.4` (V1 contracts frozen in `core/contracts.py`; additive V2 contracts in `core/contracts_v2.py` & `core/contracts_v2_eval.py`)
+- **Database & ORM:** PostgreSQL `16` (Docker Compose) + SQLAlchemy `2.0.40`
+- **Document Parsing & OCR:** PyMuPDF `1.25.5`, `pytesseract` `0.3.13` + Tesseract OCR, `openpyxl` `3.1.5` (`.xlsx`), `xlrd` `2.0.1` (macro-free `.xls`)
+- **Embeddings & Vector Search:** `sentence-transformers/all-MiniLM-L6-v2` (384-d L2-normalized vectors via `sentence-transformers` `6.3.0` / ONNX Runtime `1.32.0`) + `faiss-cpu` `1.16.0` (`IndexFlatIP`)
+- **Local LLM Provider:** Ollama (`http://127.0.0.1:11434`, default `qwen3:4b`, no API key required) via `httpx` `0.28.1`
+- **Testing & Code Quality:** `pytest` `8.3.4`, `Ruff` `0.8.4`
+- **Frontend (Upcoming Phase 3):** React, Vite, Tailwind CSS
 
-- **Language & Runtime:** Python 3.11+
-- **Backend & Validation:** FastAPI, Pydantic v2
-- **Database & ORM:** PostgreSQL 16 (via Docker Compose), SQLAlchemy
-- **PDF & OCR (planned M2):** PyMuPDF, Tesseract via `pytesseract`
-- **Embeddings & Vector Search (planned M4):** `sentence-transformers` (`all-MiniLM-L6-v2`), `FAISS IndexFlatIP`
-- **LLM Integration:** Locally hosted **Ollama** (`http://127.0.0.1:11434`, default `qwen3:4b`, no API key required) via `httpx`
-- **Frontend (planned Phase 3):** React, Vite, Tailwind CSS
-- **Testing & Code Quality:** `pytest`, `Ruff`
+---
 
-### Local AI Setup (Ollama)
-
-Install Ollama locally and pull the default model before running AI extraction/evaluation:
-
-```powershell
-ollama pull qwen3:4b
-```
-
-Verify Ollama is serving locally on `http://127.0.0.1:11434`:
-
-```powershell
-Invoke-RestMethod -Uri http://127.0.0.1:11434/api/tags
-```
-
-## 6. Repository Structure
+## 4. Repository Structure
 
 ```text
 Intellibid/
-├── backend/                # FastAPI application package (placeholder)
-├── core/                   # Core NLP & domain logic (must not import backend/)
-│   ├── contracts.py        # Frozen Pydantic v2 data contracts (P02-A)
-│   ├── parsing/            # PDF & OCR parsing (planned M2)
-│   ├── extraction/         # Structured extraction (planned M3)
-│   ├── matching/           # Semantic matching (planned M4)
-│   ├── gaps/               # Scope-gap detection (planned M5)
-│   └── llm/                # Hosted LLM client & helpers (planned M6)
-├── frontend/               # React + Vite + Tailwind UI (planned M8)
-├── data/
-│   ├── master_scopes/      # Master electrical scope checklists
-│   └── bids/               # Sample/input subcontractor bids
-├── eval/                   # Evaluation scripts & metrics (planned M9)
-├── prompts/                # Versioned LLM prompt templates (planned M6)
-├── tests/
-│   ├── test_contracts.py   # Pydantic data contract tests
-│   └── test_environment.py # M0 environment verification tests
-├── .env.example            # Template environment variables for local PostgreSQL
-├── .gitignore
-├── pyproject.toml          # Project metadata, pytest, and Ruff configuration
-├── requirements.txt        # Pinned Python dependencies (pydantic, pytest, ruff)
+├── backend/                # FastAPI routers, ORM models, storage & orchestration services
+├── core/                   # Domain logic (never imports backend/)
+│   ├── contracts.py        # Frozen V1 contracts (unchanged)
+│   ├── contracts_v2.py     # Additive V2 document, coordinate & workbook contracts
+│   ├── contracts_v2_eval.py# Additive V2 criterion, rule, formula, stage & comparison contracts
+│   ├── parsing/            # PDF/OCR, dual-engine XLS/XLSX/CSV & chunking
+│   ├── extraction/         # Tender rules, specs, BOQ hierarchy & criterion extractors
+│   ├── financial/          # Indian/international monetary normalization & arithmetic
+│   ├── matching/           # SentenceTransformer/ONNX embeddings, FAISS store & BOQ spec matcher
+│   ├── evaluation/         # Spec evaluator, safe AST formulas, 3-valued conditions & engine
+│   └── llm/                # Shared LLMClient, disk cache & local Ollama client
+├── docs/                   # Architecture, benchmark, real-world validation & API docs
+├── eval/                   # Evaluation & real-world benchmark harnesses
+├── prompts/                # Versioned prompt markdown templates
+├── tests/                  # Pytest unit, API, Postgres & real-world integration suites
+├── .env.example            # Template environment configuration (no real secrets)
 ├── docker-compose.yml      # Local PostgreSQL 16 service
-├── AGENTS.md               # Binding rules and status definitions
-└── README.md
+└── AGENTS.md               # Binding rules & status precedence definitions
 ```
-
-> Note: `data/gold/` and `data/splits.json` are protected dataset resources added separately and must never be edited or regenerated by coding agents.
 
 ---
 
-## 7. Windows Setup & Usage Instructions
+## 5. Windows Setup & Verification
 
-### Prerequisites
-
-Ensure the following are installed and available in PowerShell:
-- **Python 3.11+** (standard Windows installer with `pip` and `venv`)
-- **Git**
-- **Docker Desktop** (running) with **Docker Compose**
-- **Node.js & npm** (for upcoming frontend milestones)
-
-Check versions:
-
-```powershell
-python --version
-git --version
-docker --version
-docker compose version
-node --version
-npm --version
-```
-
-### Virtual Environment Setup
-
-From the repository root:
+### 1. Environment & Dependencies
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-*(Optional activation in PowerShell: `.\.venv\Scripts\Activate.ps1`)*
-
-### Environment Variables
-
-Create a local `.env` file if it does not already exist:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-Never commit `.env` to Git.
+Default local Ollama configuration in `.env.example` (no API key required):
 
-### PostgreSQL Startup & Shutdown (Docker Compose)
-
-Validate configuration:
-
-```powershell
-docker compose config --quiet
+```env
+ALLOWED_EXTENSIONS=.pdf,.xlsx,.xls,.csv
+LLM_PROVIDER=ollama
+LLM_API_KEY=
+LLM_MODEL=qwen3:4b
+LLM_BASE_URL=http://127.0.0.1:11434
+LLM_TIMEOUT_SECONDS=300
+LLM_MAX_RETRIES=2
+LLM_TEMPERATURE=0
+LLM_CACHE_ENABLED=true
+LLM_CONTEXT_SIZE=8192
 ```
 
-Start PostgreSQL in the background:
+### 2. Start PostgreSQL & Local Ollama
 
 ```powershell
 docker compose up -d
-docker compose ps
-```
-
-Verify readiness and database connectivity:
-
-```powershell
 docker compose exec -T postgres pg_isready -U intellibid -d intellibid
-docker compose exec -T postgres psql -U intellibid -d intellibid -c "SELECT 1;"
+
+ollama pull qwen3:4b
+Invoke-RestMethod -Uri http://127.0.0.1:11434/api/tags
 ```
 
-Stop PostgreSQL (preserving data in the named volume):
+### 3. Run API Server (Local Development)
 
 ```powershell
-docker compose down
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-### Tests and Linting
+Interactive OpenAPI schema: `http://127.0.0.1:8000/docs`
 
-Run environment tests:
+### 4. Tests, Linting & Real-World Benchmark
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
-```
-
-Run Ruff linting and formatting checks:
-
-```powershell
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
+
+# Optional live benchmark against data/real_world/JSBCCL_65_2026_27/
+.\.venv\Scripts\python.exe eval/real_world_benchmark.py
 ```
