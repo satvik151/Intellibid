@@ -27,7 +27,7 @@
     <a href="#getting-started">Getting Started</a> •
     <a href="#testing">Testing</a> •
     <a href="#future-scope--roadmap">Roadmap</a> •
-    <a href="#contributors">Contributors</a>
+    <a href="#creator">Creator</a>
   </p>
 </div>
 
@@ -233,8 +233,8 @@ Full setup and troubleshooting details are in [docs/GETTING_STARTED.md](docs/GET
 
 ```powershell
 # 1. Clone and enter repository
-git clone https://github.com/USERNAME/IntelliBid.git
-cd IntelliBid
+git clone https://github.com/satvik151/Intellibid.git
+cd Intellibid
 
 # 2. Backend virtual environment & packages
 python -m venv .venv
@@ -344,15 +344,13 @@ IntelliBid runs locally using React, FastAPI, PostgreSQL, and Ollama. It does no
 
 ---
 
-## Contributors
+## Creator
 
-Developed by **Group P72** — B.Tech Computer Science and Engineering, **MIT World Peace University, Pune** (AY 2026–2027):
+Created by **K V Satvik** ([`@satvik151`](https://github.com/satvik151)) — B.Tech Computer Science and Engineering, **MIT World Peace University, Pune** (AY 2026–2027).
 
-- **K V Satvik** — *Backend Development, Document Intelligence & Applied AI* (FastAPI, PostgreSQL, PDF/OCR & Excel BOQ extraction, financial/technical rules, Bid Capacity AST).
-- **Nayan Garg** — *Artificial Intelligence, NLP & Semantic Retrieval* (Ollama + Qwen3 integration, requirement extraction, MiniLM embeddings, FAISS hybrid retrieval, evidence grounding, model benchmarking).
-- **Shlok More** — *Frontend Development, Analytics & System Integration* (React UI/UX, procurement dashboards, visualizations, API integration, synthetic demo data, testing & documentation).
+- **K V Satvik** — *Architecture, Backend & Document Intelligence, AI/Semantic Retrieval, and Frontend Analytics* (FastAPI, PostgreSQL, PDF/OCR & Excel BOQ extraction, deterministic evaluation rules, local Ollama + Qwen3 integration, MiniLM + FAISS hybrid retrieval, React UI/UX, and system integration).
 
-*The team transparently acknowledges the use of AI-assisted software engineering tools (Antigravity) during development alongside team-owned architecture, domain modeling, testing, and verification.*
+*AI-assisted software engineering tools (Antigravity) were used during development alongside author-owned architecture, domain modeling, testing, and verification.*
 
 ---
 

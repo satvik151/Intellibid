@@ -15,8 +15,8 @@ IntelliBid currently runs locally on a developer workstation using Python, Node.
 
 ```powershell
 # 1. Clone repository
-git clone https://github.com/USERNAME/IntelliBid.git
-cd IntelliBid
+git clone https://github.com/satvik151/Intellibid.git
+cd Intellibid
 
 # 2. Python virtual environment & dependencies
 python -m venv .venv
