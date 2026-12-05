@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" width="1600" height="500">
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F35"/>
+      <stop offset="55%" stop-color="#163A5F"/>
+      <stop offset="100%" stop-color="#0F2D4A"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#38BDF8" stroke-width="0.6" stroke-opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="500" fill="url(#heroBg)"/>
+  <rect width="1600" height="500" fill="url(#grid)"/>
+  <circle cx="1320" cy="110" r="210" fill="#0D9488" opacity="0.09"/>
+  <circle cx="240" cy="420" r="180" fill="#3B82F6" opacity="0.08"/>
+  <g transform="translate(110, 145)">
+    <rect x="0" y="0" width="132" height="132" rx="26" fill="#0F2942" stroke="#38BDF8" stroke-width="2.2"/>
+    <path d="M32 22 H78 L98 42 V106 A4 4 0 0 1 94 110 H32 A4 4 0 0 1 28 106 V26 A4 4 0 0 1 32 22 Z" fill="#F8FAFC"/>
+    <path d="M78 22 V42 H98 Z" fill="#CBD5E1"/>
+    <rect x="40" y="56" width="11" height="38" rx="2" fill="#163A5F"/>
+    <rect x="57" y="44" width="11" height="50" rx="2" fill="#2563EB"/>
+    <rect x="74" y="64" width="11" height="30" rx="2" fill="#0D9488"/>
+    <circle cx="94" cy="94" r="19" fill="url(#tealGrad)" stroke="#0F2942" stroke-width="3"/>
+    <path d="M85 94 L91 100 L103 87" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="285" y="195" font-family="Segoe UI, Arial, sans-serif" font-size="68" font-weight="700" fill="#FFFFFF" letter-spacing="1">IntelliBid</text>
+  <rect x="285" y="216" width="120" height="5" rx="2.5" fill="url(#tealGrad)"/>
+  <text x="285" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="600" fill="#5EEAD4">AI-Powered Construction Procurement Intelligence</text>
+  <text x="285" y="310" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#CBD5E1">Smarter tender analysis. Clearer contractor comparisons. Evidence-backed decisions.</text>
+  <g transform="translate(1090, 95)">
+    <rect x="0" y="0" width="400" height="310" rx="16" fill="#0F243B" stroke="#334155" stroke-width="2"/>
+    <rect x="0" y="0" width="400" height="38" rx="16" fill="#1E3A5F"/>
+    <circle cx="24" cy="19" r="5" fill="#EF4444"/>
+    <circle cx="42" cy="19" r="5" fill="#F59E0B"/>
+    <circle cx="60" cy="19" r="5" fill="#10B981"/>
+    <text x="86" y="24" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#CBD5E1">Evaluation Workbench</text>
+    <rect x="24" y="58" width="108" height="58" rx="8" fill="#163A5F" stroke="#2563EB" stroke-width="1"/>
+    <text x="36" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94A3B8">BOQ ITEMS</text>
+    <text x="36" y="104" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">150</text>
+    <rect x="146" y="58" width="108" height="58" rx="8" fill="#163A5F" stroke="#0D9488" stroke-width="1"/>
+    <text x="158" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94A3B8">LOCAL LLM</text>
+    <text x="158" y="104" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#5EEAD4">Qwen3 4B</text>
+    <rect x="268" y="58" width="108" height="58" rx="8" fill="#163A5F" stroke="#F59E0B" stroke-width="1"/>
+    <text x="280" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94A3B8">EVIDENCE</text>
+    <text x="280" y="104" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#FCD34D">Grounded</text>
+    <rect x="24" y="136" width="352" height="150" rx="10" fill="#0B1A2C" stroke="#1E3A5F" stroke-width="1.2"/>
+    <line x1="44" y1="172" x2="356" y2="172" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <rect x="56" y="182" width="44" height="82" rx="4" fill="#10B981"/>
+    <rect x="122" y="206" width="44" height="58" rx="4" fill="#EF4444"/>
+    <rect x="188" y="160" width="44" height="104" rx="4" fill="#3B82F6"/>
+    <rect x="254" y="190" width="44" height="74" rx="4" fill="#F59E0B"/>
+    <rect x="320" y="176" width="44" height="88" rx="4" fill="#0D9488"/>
+  </g>
+</svg>
