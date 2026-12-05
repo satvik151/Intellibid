@@ -5,37 +5,49 @@ venv/
 .env.*
 !.env.example
 
-# Python bytecode and caches
+# Python bytecode, test & lint caches
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 
 # Node.js and frontend build output
 node_modules/
+frontend/node_modules/
 frontend/dist/
 frontend/build/
 dist/
 build/
 
-# Local LLM caches
+# Local LLM caches, weights & vector indexes
 .cache/
 .huggingface/
 .ollama/
 *.gguf
-
-# Generated FAISS indexes
+*.bin
 *.faiss
 *.index
 faiss_index/
 
-# Local storage and temporary database files
+# Local storage, runtime uploads, logs & temporary databases
 storage/
 uploads/
 tmp/
+logs/
+*.log
 *.sqlite
 *.sqlite3
+*.db
+
+# Restricted real-world tender packages & local academic/presentation binaries
+data/real_world/
+demo_upload_package/
+upload_package/
+*.docx
+*.pptx
 
 # IDE and OS temporary files
 .vscode/
